@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mannequin Nights</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Creepster&family=Share+Tech+Mono&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000;color:#fff;font-family:'Share Tech Mono',monospace;overflow:hidden;width:100vw;height:100vh;user-select:none;}
+.screen{position:absolute;inset:0;display:none;}
+.screen.active{display:flex;}
+.btn{background:#1a0000;border:2px solid #cc0000;color:#cc0000;padding:12px 32px;font-family:'Share Tech Mono',monospace;font-size:1rem;cursor:pointer;letter-spacing:2px;transition:all 0.2s;margin:6px;}
+.btn:hover{background:#cc0000;color:#000;box-shadow:0 0 20px #ff0000;}
+@keyframes flicker{0%,100%{opacity:1}92%{opacity:1}93%{opacity:0.4}95%{opacity:1}97%{opacity:0.6}99%{opacity:1}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+@keyframes eyepulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:1}50%{transform:translate(-50%,-50%) scale(1.25);opacity:0.6}}
+@keyframes jsshake{0%{transform:translate(-5px,-5px) rotate(-2deg)}25%{transform:translate(5px,5px) rotate(2deg)}50%{transform:translate(-5px,5px) rotate(-1deg)}75%{transform:translate(5px,-5px) rotate(1deg)}100%{transform:translate(0,0)}}
+@keyframes noise{0%{transform:translate(0,0)}25%{transform:translate(-1%,1%)}50%{transform:translate(1%,-1%)}75%{transform:translate(-1%,-1%)}100%{transform:translate(1%,1%)}}
+@keyframes dotpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+@keyframes creditsRoll{from{transform:translateY(100vh)}to{transform:translateY(-120%)}}
+@keyframes fcFade{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes luckyFlash{0%{opacity:0;transform:scale(0.7)}40%{opacity:1;transform:scale(1.1)}70%{transform:scale(0.97)}100%{opacity:1;transform:scale(1)}}
+@keyframes knockBeat{0%{transform:scale(1)}30%{transform:scale(1.5)}60%{transform:scale(0.9)}100%{transform:scale(1)}}
+@keyframes powerFailIn{0%{opacity:0}100%{opacity:1}}
+@keyframes creepZoom{0%{transform:scale(0.4);opacity:0.2}100%{transform:scale(1.1);opacity:1}}
+@keyframes emojiPop{0%{transform:scale(0);opacity:0}60%{transform:scale(1.3)}100%{transform:scale(1);opacity:1}}
+
+.music-widget{display:flex;align-items:center;gap:8px;background:#0d0d0d;border:1px solid #2a1a00;border-radius:6px;padding:7px 12px;position:fixed;bottom:14px;right:14px;z-index:900;min-width:200px;}
+.music-widget .mw-icon{font-size:1rem;cursor:pointer;transition:transform 0.15s;flex-shrink:0;}
+.music-widget .mw-label{font-size:0.55rem;color:#aa6600;letter-spacing:1px;flex-shrink:0;}
+.music-widget input[type=range]{-webkit-appearance:none;appearance:none;width:80px;height:4px;border-radius:2px;background:#333;outline:none;cursor:pointer;}
+.music-widget input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#ff8800;cursor:pointer;}
+.music-widget .mw-mute{font-size:0.9rem;cursor:pointer;transition:transform 0.15s;flex-shrink:0;}
+.music-widget .mw-mute:hover{transform:scale(1.2);}
+
+#titleScreen{flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1a0000 0%,#000 80%);}
+#titleScreen h1{font-family:'Creepster',cursive;font-size:clamp(2rem,6vw,5rem);color:#cc0000;text-shadow:0 0 30px #ff0000,0 0 60px #880000;letter-spacing:4px;animation:flicker 3s infinite;}
+#titleScreen p{color:#888;margin:20px 0 40px;font-size:0.9rem;text-align:center;padding:0 20px;}
+
+#nightSelectScreen{flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1a0000 0%,#000 80%);padding:20px;}
+#nightSelectScreen h2{font-family:'Creepster',cursive;font-size:clamp(1.8rem,5vw,3rem);color:#cc0000;text-shadow:0 0 20px #ff0000;margin-bottom:8px;letter-spacing:3px;}
+.subtitle{color:#444;font-size:0.75rem;margin-bottom:28px;letter-spacing:2px;}
+.night-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:480px;width:100%;margin-bottom:28px;}
+.night-card{background:#0d0d0d;border:2px solid #1a1a1a;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;}
+.night-card.selectable{cursor:pointer;}.night-card.selectable:hover{transform:translateY(-3px);}
+.night-card.locked{opacity:0.35;cursor:not-allowed;}
+.night-card.n1{border-color:#006600}.night-card.n1.selectable:hover,.night-card.n1.selected{background:#001a00;border-color:#00cc44;box-shadow:0 0 16px #00cc4466;}
+.night-card.n2{border-color:#665500}.night-card.n2.selectable:hover,.night-card.n2.selected{background:#1a1400;border-color:#ccaa00;box-shadow:0 0 16px #ccaa0066;}
+.night-card.n3{border-color:#664400}.night-card.n3.selectable:hover,.night-card.n3.selected{background:#1a0e00;border-color:#cc6600;box-shadow:0 0 16px #cc660066;}
+.night-card.n4{border-color:#660000}.night-card.n4.selectable:hover,.night-card.n4.selected{background:#1a0000;border-color:#cc2200;box-shadow:0 0 16px #cc220066;}
+.night-card.n5{border-color:#440055}.night-card.n5.selectable:hover,.night-card.n5.selected{background:#0d001a;border-color:#aa00cc;box-shadow:0 0 16px #aa00cc66;}
+.night-card.n6{border-color:#332200}.night-card.n6.selectable:hover,.night-card.n6.selected{background:#0d0800;border-color:#ff8800;box-shadow:0 0 16px #ff880066;}
+.night-card .night-num{font-family:'Creepster',cursive;font-size:2rem;line-height:1;}
+.night-card.n1 .night-num{color:#00cc44}.night-card.n2 .night-num{color:#ccaa00}.night-card.n3 .night-num{color:#cc6600}.night-card.n4 .night-num{color:#cc2200}.night-card.n5 .night-num{color:#aa00cc}.night-card.n6 .night-num{color:#ff8800}
+.night-card .night-label{font-size:0.6rem;color:#555;letter-spacing:1px;}
+.night-card .night-enemies{font-size:0.65rem;color:#777;text-align:center;line-height:1.4;}
+.night-card .night-diff{font-size:0.55rem;letter-spacing:1px;padding:2px 6px;border-radius:2px;}
+.night-card.n1 .night-diff{color:#00cc44;border:1px solid #006600}.night-card.n2 .night-diff{color:#ccaa00;border:1px solid #665500}.night-card.n3 .night-diff{color:#cc6600;border:1px solid #664400}.night-card.n4 .night-diff{color:#cc2200;border:1px solid #660000}.night-card.n5 .night-diff{color:#aa00cc;border:1px solid #440055}.night-card.n6 .night-diff{color:#ff8800;border:1px solid #663300}
+.selected-indicator{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;display:none;}
+.night-card.selected .selected-indicator{display:block;}
+.night-card.n1 .selected-indicator{background:#00cc44}.night-card.n2 .selected-indicator{background:#ccaa00}.night-card.n3 .selected-indicator{background:#cc6600}.night-card.n4 .selected-indicator{background:#cc2200}.night-card.n5 .selected-indicator{background:#aa00cc}.night-card.n6 .selected-indicator{background:#ff8800}
+.lock-icon{position:absolute;top:6px;left:6px;font-size:0.9rem;opacity:0.6;}
+
+#cutsceneMenuScreen{flex-direction:column;align-items:center;justify-content:flex-start;background:#060606;padding:20px;overflow-y:auto;}
+.cs-menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;max-width:640px;width:100%;margin:16px 0;}
+.cs-card{background:#0d0d0d;border:1px solid #222;padding:14px;text-align:center;position:relative;transition:all 0.2s;}
+.cs-card.unlocked{cursor:pointer;}.cs-card.unlocked:hover{border-color:#cc0000;background:#1a0000;}
+.cs-card.locked{cursor:not-allowed;opacity:0.5;}
+.cs-card .cs-lock{font-size:1.8rem;margin-bottom:6px;}
+.cs-card .cs-night-lbl{font-size:0.6rem;color:#555;letter-spacing:2px;margin-bottom:4px;}
+.cs-card.unlocked .cs-night-lbl{color:#cc0000;}
+.cs-card .cs-ep-title{font-family:'Creepster',cursive;font-size:1rem;color:#ddd;margin-bottom:4px;}
+.cs-card.locked .cs-ep-title{color:#333;}
+.cs-card .cs-ep-dur{font-size:0.55rem;color:#555;margin-top:4px;}
+.cs-card .cs-unlock-hint{font-size:0.6rem;color:#444;margin-top:6px;font-style:italic;}
+
+#animScreen{flex-direction:column;align-items:center;justify-content:flex-start;background:#060606;padding:20px;overflow-y:auto;}
+.anim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;max-width:680px;width:100%;margin:16px 0;}
+.anim-card{background:#0d0d0d;border:1px solid #222;padding:16px;cursor:pointer;transition:all 0.2s;text-align:center;}
+.anim-card:hover{border-color:#cc0000;background:#120000;transform:translateY(-2px);}
+.anim-card .a-emoji{font-size:2.5rem;margin-bottom:8px;}
+.anim-card .a-name{font-family:'Creepster',cursive;font-size:1.1rem;color:#cc0000;letter-spacing:2px;margin-bottom:4px;}
+.anim-card .a-tagline{font-size:0.6rem;color:#555;line-height:1.4;}
+#animDetailScreen{flex-direction:column;align-items:center;justify-content:flex-start;background:#070707;padding:20px;overflow-y:auto;}
+.anim-section{background:#0d0d0d;border:1px solid #1a1a1a;border-left:4px solid #cc0000;padding:14px 18px;margin:8px 0;max-width:640px;width:100%;font-size:0.82rem;line-height:1.7;color:#bbb;}
+.anim-section h3{font-family:'Creepster',cursive;color:#ff4444;font-size:1rem;letter-spacing:2px;margin-bottom:8px;}
+.defend-tag{display:inline-block;background:#1a0000;border:1px solid #cc0000;color:#ff6666;font-size:0.7rem;padding:3px 8px;border-radius:2px;margin:3px 2px;}
+
+#howtoScreen{flex-direction:column;align-items:center;justify-content:center;background:#080808;padding:20px;overflow-y:auto;}
+.tut-box{background:#111;border:1px solid #333;border-left:4px solid #cc0000;padding:14px 18px;margin:8px 0;max-width:600px;width:100%;font-size:0.82rem;line-height:1.6;color:#ccc;}
+.tut-box strong{color:#ff4444;}
+.tut-th{color:#ffcc88;font-size:0.72rem;display:block;margin-top:4px;font-style:italic;}
+#luckyIndicator{display:flex;gap:8px;margin-top:18px;}
+.lucky-dot{width:12px;height:12px;border-radius:50%;background:#222;border:1px solid #444;transition:all 0.3s;}
+.lucky-dot.lit{background:#ffcc00;border-color:#ffaa00;box-shadow:0 0 8px #ffcc00;}
+#luckyUnlockMsg{display:none;margin-top:14px;font-family:'Creepster',cursive;font-size:1.4rem;color:#ffcc00;text-shadow:0 0 16px #ffaa00;letter-spacing:3px;animation:luckyFlash 0.5s ease forwards;}
+
+#gameScreen{background:#000;flex-direction:column;}
+#hud{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#0d0d0d;border-bottom:1px solid #1a0000;flex-shrink:0;gap:4px;flex-wrap:wrap;}
+.hud-item{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.hud-label{font-size:0.55rem;color:#555;letter-spacing:1px;}
+.hud-val{font-size:0.9rem;color:#cc0000;font-family:'Creepster',cursive;}
+.bar-wrap{width:80px;height:8px;background:#111;border:1px solid #333;}
+.bar-fill{height:100%;transition:width 0.4s,background 0.4s;}
+#mainArea{flex:1;display:flex;position:relative;overflow:hidden;}
+#officeView{width:100%;height:100%;position:relative;background:radial-gradient(ellipse at 50% 80%,#1a1000 0%,#0a0800 50%,#050400 100%);display:flex;align-items:center;justify-content:center;}
+.desk{position:absolute;bottom:0;left:0;right:0;height:35%;background:linear-gradient(180deg,#1a1200 0%,#0d0a00 100%);border-top:3px solid #2a2000;}
+.monitor{position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:120px;height:80px;background:#111;border:3px solid #222;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#00ff44;font-size:0.55rem;text-align:center;padding:4px;line-height:1.3;}
+.door-area{position:absolute;top:10%;bottom:35%;width:90px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;}
+#leftDoorArea{left:2%;}#rightDoorArea{right:2%;}
+.door-frame{width:80px;height:100%;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;}
+.door-panel{width:70px;position:absolute;top:0;bottom:0;background:linear-gradient(180deg,#2a2000 0%,#1a1200 100%);border:2px solid #3a3000;border-radius:2px 2px 0 0;transition:transform 0.4s ease;transform-origin:left;}
+#rightPanel{transform-origin:right;}
+.door-light{position:absolute;top:0;bottom:0;width:8px;border-radius:4px;transition:background 0.3s;}
+#leftDoorArea .door-light{right:0;}#rightDoorArea .door-light{left:0;}
+.door-light.safe{background:#00cc44;box-shadow:0 0 8px #00cc44;}
+.door-light.danger{background:#cc0000;box-shadow:0 0 8px #cc0000;animation:pulse 0.5s infinite;}
+.door-light.warn{background:#ffaa00;box-shadow:0 0 8px #ffaa00;animation:pulse 0.4s infinite;}
+.door-light.off{background:#222;}
+.door-btn{position:relative;z-index:10;background:#111;border:2px solid #444;color:#aaa;font-family:'Share Tech Mono',monospace;font-size:0.65rem;padding:5px 8px;cursor:pointer;margin-bottom:4px;letter-spacing:1px;transition:all 0.2s;width:80px;}
+.door-btn.active{border-color:#cc0000;color:#ff4444;background:#1a0000;}
+.door-eye{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(1.4rem,3vw,2.2rem);z-index:20;pointer-events:none;animation:eyepulse 0.6s infinite;filter:drop-shadow(0 0 6px red);display:none;}
+#bwModeLabel{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:0.55rem;color:#ff8800;letter-spacing:1px;display:none;z-index:25;}
+
+#bwBeepDisplay{position:absolute;top:26%;right:3%;z-index:30;display:none;flex-direction:column;align-items:center;gap:6px;}
+.bw-beep-row{display:flex;gap:8px;}
+.bw-beep-dot{width:16px;height:16px;border-radius:50%;background:#1a0800;border:2px solid #884400;transition:all 0.15s;}
+.bw-beep-dot.lit{background:#ff8800;border-color:#ffaa00;box-shadow:0 0 14px #ff8800;animation:knockBeat 0.35s ease;}
+#bwBeepLabel{font-size:0.55rem;color:#ff8800;letter-spacing:2px;}
+#bwBeepPhase{font-size:0.65rem;color:#ffaa00;font-family:'Creepster',cursive;}
+
+#fifaBeepDisplay{position:absolute;top:14%;right:3%;z-index:30;display:none;flex-direction:column;align-items:center;gap:6px;}
+.beep-row{display:flex;gap:8px;}
+.beep-dot{width:16px;height:16px;border-radius:50%;background:#1a0800;border:2px solid #663300;transition:all 0.15s;}
+.beep-dot.lit{background:#ff8800;border-color:#ffaa00;box-shadow:0 0 14px #ff8800;animation:knockBeat 0.35s ease;}
+#fifaBeepLabel{font-size:0.55rem;color:#ff8800;letter-spacing:2px;}
+
+#cameraView{display:none;position:absolute;inset:0;background:#000;flex-direction:column;}
+#cameraView.active{display:flex;}
+.cam-screen{flex:1;position:relative;background:radial-gradient(ellipse at center,#001a00 0%,#000 100%);overflow:hidden;}
+.cam-screen::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,0,0.03) 2px,rgba(0,255,0,0.03) 4px);pointer-events:none;z-index:10;}
+.cam-noise{position:absolute;inset:0;opacity:0.05;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:noise 0.1s steps(1) infinite;pointer-events:none;z-index:9;}
+.cam-label{position:absolute;top:8px;left:12px;color:#00ff44;font-size:0.7rem;letter-spacing:2px;z-index:11;opacity:0.8;}
+.cam-room{position:absolute;inset:0;display:none;}
+.cam-room.active{display:block;}
+.cam-room-bg{position:absolute;inset:0;background:linear-gradient(180deg,#000800 0%,#001200 30%,#001a00 60%,#000a00 100%);}
+.cam-room-floor{position:absolute;bottom:0;left:0;right:0;height:40%;background:linear-gradient(180deg,#001000 0%,#000800 100%);border-top:1px solid #003300;}
+.cam-room-wall{position:absolute;top:0;bottom:40%;left:0;right:0;border-bottom:1px solid #003300;}
+.enemy-dot{position:absolute;width:12px;height:12px;border-radius:50%;box-shadow:0 0 8px currentColor;animation:dotpulse 0.8s infinite;z-index:12;}
+.enemy-dot::after{content:attr(data-name);position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:0.55rem;white-space:nowrap;font-family:'Share Tech Mono',monospace;}
+.enemy-dot.red{background:#ff0000;color:#ff0000;}.enemy-dot.red::after{color:#ff4444;}
+.enemy-dot.blue{background:#0088ff;color:#0088ff;}.enemy-dot.blue::after{color:#44aaff;}
+.enemy-dot.orange{background:#ff8800;color:#ff8800;}.enemy-dot.orange::after{color:#ffaa44;}
+.cam-nav{display:flex;background:#050505;border-top:1px solid #1a1a1a;padding:6px;gap:4px;flex-wrap:wrap;justify-content:center;}
+.cam-btn{background:#0d0d0d;border:1px solid #2a2a2a;color:#666;font-family:'Share Tech Mono',monospace;font-size:0.6rem;padding:4px 8px;cursor:pointer;letter-spacing:1px;transition:all 0.2s;}
+.cam-btn.active{border-color:#00cc44;color:#00cc44;background:#001a00;}
+#musicBoxUI{display:none;position:absolute;bottom:50%;left:50%;transform:translate(-50%,50%);z-index:15;text-align:center;}
+#windBtn{background:#000d1a;border:2px solid #0066cc;color:#0088ff;font-family:'Share Tech Mono',monospace;font-size:0.8rem;padding:10px 16px;cursor:pointer;letter-spacing:2px;}
+#windBtn.winding{background:#001a2a;border-color:#00aaff;box-shadow:0 0 12px #0088ff66;}
+#controls{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#0a0a0a;border-top:1px solid #1a1a1a;flex-shrink:0;gap:8px;}
+.ctrl-group{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.ctrl-label{font-size:0.55rem;color:#444;letter-spacing:1px;}
+.camera-toggle-btn{background:#0d1a0d;border:2px solid #006600;color:#00cc44;font-family:'Share Tech Mono',monospace;font-size:0.75rem;padding:8px 14px;cursor:pointer;letter-spacing:2px;transition:all 0.2s;}
+.camera-toggle-btn.active{background:#001a00;box-shadow:0 0 12px #00cc44;}
+#sleepyWarning{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);color:#ff0000;font-family:'Creepster',cursive;font-size:clamp(1rem,3vw,1.8rem);text-align:center;text-shadow:0 0 20px red;display:none;z-index:20;animation:blink 0.4s infinite;pointer-events:none;}
+#sleepyRushWarning{display:none;position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);color:#ff0000;font-family:'Creepster',cursive;font-size:clamp(1.2rem,4vw,2.5rem);text-align:center;text-shadow:0 0 30px red;z-index:25;pointer-events:none;animation:blink 0.2s infinite;}
+#powerFailOverlay{position:fixed;inset:0;z-index:800;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,0.92);animation:powerFailIn 0.4s ease;}
+#powerFailOverlay.active{display:flex;}
+#powerFailTitle{font-family:'Creepster',cursive;font-size:clamp(2rem,6vw,4rem);color:#cc0000;letter-spacing:4px;text-shadow:0 0 30px #ff0000;animation:blink 0.3s infinite;margin-bottom:12px;}
+#powerFailSub{font-size:0.8rem;color:#666;letter-spacing:3px;margin-bottom:30px;}
+.creep-panel{display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;}
+.creep-panel.active{display:flex;}
+.creep-emoji{font-size:clamp(3rem,12vw,8rem);animation:creepZoom 1s ease forwards;filter:drop-shadow(0 0 20px red);}
+.creep-text{font-family:'Creepster',cursive;font-size:clamp(0.8rem,3vw,1.2rem);color:#cc0000;letter-spacing:3px;text-align:center;}
+#jumpscareScreen{position:fixed;inset:0;background:#000;z-index:1000;display:none;align-items:center;justify-content:center;flex-direction:column;}
+#jumpscareScreen.active{display:flex;}
+#jumpscareEmoji{font-size:clamp(4rem,20vw,12rem);animation:jsshake 0.05s infinite;filter:drop-shadow(0 0 20px red);}
+#jumpscareText{font-family:'Creepster',cursive;font-size:clamp(1.5rem,5vw,3rem);color:#ff0000;margin-top:20px;letter-spacing:4px;}
+#endScreen{flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1a0000 0%,#000 80%);}
+#endTitle{font-family:'Creepster',cursive;font-size:clamp(2rem,6vw,4rem);letter-spacing:4px;margin-bottom:16px;}
+#endMsg{color:#888;margin-bottom:24px;font-size:0.85rem;text-align:center;padding:0 20px;}
+#nightCompleteScreen{flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#001a00 0%,#000 80%);}
+#nightCompleteScreen h2{font-family:'Creepster',cursive;font-size:clamp(2rem,5vw,3.5rem);color:#00cc44;margin-bottom:12px;}
+#nightCompleteScreen p{color:#666;margin-bottom:24px;font-size:0.85rem;text-align:center;padding:0 20px;}
+
+#cutsceneOverlay{position:fixed;inset:0;z-index:500;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;}
+#cutsceneOverlay.active{display:flex;}
+.cs-stage{position:relative;width:min(600px,96vw);background:#050505;border:1px solid #1a1a1a;border-radius:4px;overflow:hidden;margin-bottom:10px;}
+.cs-panel{display:none;min-height:min(320px,55vw);flex-direction:column;align-items:center;justify-content:center;padding:22px 18px;gap:12px;position:relative;}
+.cs-panel.active{display:flex;}
+.cs-panel-emoji{font-size:clamp(2.5rem,8vw,4.5rem);line-height:1;min-height:5rem;display:flex;align-items:center;justify-content:center;}
+.cs-panel-text{font-size:clamp(0.68rem,2vw,0.88rem);color:#bbb;text-align:center;line-height:2;max-width:520px;min-height:4em;}
+.cs-panel-text-th{font-size:clamp(0.62rem,1.8vw,0.78rem);color:#888;text-align:center;line-height:1.8;max-width:520px;margin-top:6px;border-top:1px solid #1a1a1a;padding-top:6px;font-style:italic;}
+.cs-panel-num{position:absolute;top:8px;left:12px;font-size:0.6rem;color:#333;letter-spacing:2px;}
+.cs-bar{width:min(600px,96vw);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px;}
+.cs-progress-wrap{flex:1;height:3px;background:#111;border-radius:2px;overflow:hidden;}
+.cs-progress-fill{height:100%;background:#cc0000;transition:width 0.25s linear;}
+.cs-skip-btn{background:transparent;border:1px solid #333;color:#555;font-family:'Share Tech Mono',monospace;font-size:0.65rem;padding:5px 12px;cursor:pointer;letter-spacing:1px;transition:all 0.2s;}
+.cs-skip-btn:hover{border-color:#888;color:#aaa;}
+.cs-title-banner{font-family:'Creepster',cursive;font-size:clamp(0.9rem,3vw,1.3rem);color:#cc0000;letter-spacing:3px;text-shadow:0 0 10px #cc000066;padding:10px 14px 0;text-align:center;}
+.tw-emoji-wrap{animation:emojiPop 0.4s ease forwards;}
+
+#creditsOverlay{position:fixed;inset:0;z-index:600;background:#0a0500;display:none;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;}
+#creditsOverlay.active{display:flex;}
+.credits-scroll{display:flex;flex-direction:column;align-items:center;gap:28px;animation:creditsRoll 14s linear forwards;text-align:center;padding:60px 20px;}
+.credits-title{font-family:'Creepster',cursive;font-size:clamp(1.6rem,5vw,3rem);color:#cc0000;letter-spacing:4px;}
+#credits-skip-btn{position:absolute;bottom:24px;right:24px;background:transparent;border:1px solid #444;color:#666;font-family:'Share Tech Mono',monospace;font-size:0.7rem;padding:7px 16px;cursor:pointer;letter-spacing:2px;z-index:10;}
+#credits-skip-btn:hover{border-color:#aaa;color:#aaa;}
+
+#finalCreditsOverlay{position:fixed;inset:0;z-index:700;background:linear-gradient(135deg,#1a0800 0%,#0d0500 50%,#1a0800 100%);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;}
+#finalCreditsOverlay.active{display:flex;}
+.fc-scroll{max-width:500px;width:100%;text-align:center;animation:fcFade 2s ease forwards;}
+.fc-title{font-family:'Creepster',cursive;font-size:clamp(1.8rem,5vw,3rem);color:#ff8800;letter-spacing:4px;margin-bottom:20px;text-shadow:0 0 20px #ff880088;}
+.fc-body{color:#ccaa88;font-size:clamp(0.75rem,2.5vw,0.95rem);line-height:2;letter-spacing:1px;}
+.fc-link{display:inline-block;margin-top:28px;background:linear-gradient(135deg,#ff8800,#ff6600);color:#fff;font-family:'Share Tech Mono',monospace;font-size:clamp(0.8rem,2vw,1rem);padding:14px 28px;border-radius:50px;text-decoration:none;letter-spacing:2px;box-shadow:0 4px 20px #ff880055;}
+.fc-home-btn{margin-top:20px;background:transparent;border:1px solid #885500;color:#ff8800;font-family:'Share Tech Mono',monospace;font-size:0.7rem;padding:8px 18px;cursor:pointer;letter-spacing:2px;border-radius:4px;}
+#fc-skip-btn{position:absolute;bottom:24px;right:24px;background:transparent;border:1px solid #444;color:#666;font-family:'Share Tech Mono',monospace;font-size:0.7rem;padding:7px 16px;cursor:pointer;letter-spacing:2px;}
+#fc-skip-btn:hover{border-color:#aaa;color:#aaa;}
+</style>
+</head>
+<body>
+
+<!-- MUSIC PLAYER WIDGET -->
+<div class="music-widget" id="musicWidget" style="display:none;">
+  <span class="mw-icon">🎵</span>
+  <span class="mw-label" id="mwLabel">MUSIC</span>
+  <input type="range" id="mwVolSlider" min="0" max="100" value="75" oninput="setMenuMusicVol(this.value)">
+  <span id="mwVolPct" style="font-size:0.55rem;color:#666;min-width:28px;">75%</span>
+  <span class="mw-mute" id="mwMuteBtn" onclick="toggleMenuMute()" title="Mute/Unmute">🔊</span>
+</div>
+
+<!-- TITLE -->
+<div id="titleScreen" class="screen active">
+  <h1>MANNEQUIN NIGHTS</h1>
+  <p>They move when you're not looking.<br>Survive until 6 AM.</p>
+  <button class="btn" onclick="sfxClick();showScreen('nightSelectScreen');renderNightSelect();playMenuMusic('nightSelect')">▶ SELECT NIGHT</button>
+  <button class="btn" onclick="sfxClick();openCsMenu()">🎬 CUTSCENES</button>
+  <button class="btn" onclick="sfxClick();showScreen('animScreen');playMenuMusic('anim')">👁 ANIMATRONICS</button>
+  <button class="btn" onclick="sfxClick();showScreen('howtoScreen');onShowHowTo();playMenuMusic('howto')">HOW TO PLAY</button>
+  <button class="btn" id="playMusicBtn" onclick="triggerTitleMusic()" style="font-size:0.8rem;border-color:#884400;color:#ff8800;">▶ PLAY MUSIC</button>
+  <a href="https://github.com/luckygame1010xd/musical-memory/blob/main/bb64d562-9f1e-45e3-8f5a-e2b34631b00e%20(Cover)%20(1).mp3" target="_blank" style="margin-top:4px;font-size:0.65rem;color:#555;letter-spacing:2px;text-decoration:none;border:1px solid #222;padding:6px 16px;transition:all 0.2s;" onmouseover="this.style.color='#cc0000';this.style.borderColor='#cc0000';" onmouseout="this.style.color='#555';this.style.borderColor='#222';">🎵 GAME MUSIC</a>
+  <div style="margin-top:6px;font-size:0.6rem;color:#444;letter-spacing:1px;" id="titleMusicStatus">♪ music plays when downloaded</div>
+  <button class="btn" onclick="downloadGame()" style="margin-top:8px;font-size:0.8rem;border-color:#006600;color:#00cc44;">⬇ DOWNLOAD GAME</button>
+</div>
+
+<!-- NIGHT SELECT -->
+<div id="nightSelectScreen" class="screen">
+  <h2>SELECT NIGHT</h2>
+  <p class="subtitle">CHOOSE YOUR CHALLENGE</p>
+  <div class="night-grid" id="nightGrid"></div>
+  <button class="btn" onclick="sfxClick();startSelectedNight()">▶ START NIGHT <span id="selNightLbl">1</span></button>
+  <button class="btn" onclick="sfxClick();showScreen('titleScreen');stopMenuMusic()" style="font-size:0.8rem;">← BACK</button>
+</div>
+
+<!-- CUTSCENE MENU -->
+<div id="cutsceneMenuScreen" class="screen">
+  <h2 style="font-family:'Creepster',cursive;font-size:clamp(1.6rem,5vw,2.5rem);color:#cc0000;letter-spacing:3px;margin-top:20px;">🎬 CUTSCENES</h2>
+  <p style="color:#444;font-size:0.7rem;margin-bottom:4px;letter-spacing:2px;">WIN A NIGHT TO UNLOCK ITS STORY</p>
+  <div class="cs-menu-grid" id="csMenuGrid"></div>
+  <button class="btn" onclick="sfxClick();stopMenuMusic();showScreen('titleScreen')" style="font-size:0.8rem;margin-bottom:20px;">← BACK TO TITLE</button>
+</div>
+
+<!-- ANIMATRONICS -->
+<div id="animScreen" class="screen">
+  <h2 style="font-family:'Creepster',cursive;font-size:clamp(1.6rem,5vw,2.5rem);color:#cc0000;letter-spacing:3px;margin-top:20px;">👁 ANIMATRONICS</h2>
+  <p style="color:#444;font-size:0.7rem;margin-bottom:16px;letter-spacing:2px;">TAP TO LEARN MORE</p>
+  <div class="anim-grid">
+    <div class="anim-card" onclick="sfxAnimCard();openAnimDetail('monkey')"><div class="a-emoji">🧍</div><div class="a-name">MONKEY D.</div><div class="a-tagline">The forgotten craftsman's creation</div></div>
+    <div class="anim-card" onclick="sfxAnimCard();openAnimDetail('banpo')"><div class="a-emoji">🧍</div><div class="a-name">BANPO</div><div class="a-tagline">The man who saw too much</div></div>
+    <div class="anim-card" onclick="sfxAnimCard();openAnimDetail('blackwolf')"><div class="a-emoji">🐺</div><div class="a-name">BLACKWOLF</div><div class="a-tagline">The boy who chased fame</div></div>
+    <div class="anim-card" onclick="sfxAnimCard();openAnimDetail('sleepy')"><div class="a-emoji">😴</div><div class="a-name">MR. SLEEPY</div><div class="a-tagline">The man who never truly woke up</div></div>
+    <div class="anim-card" onclick="sfxAnimCard();openAnimDetail('fifa')"><div class="a-emoji">🦭</div><div class="a-name">FIFA</div><div class="a-tagline">The soldier left behind</div></div>
+  </div>
+  <button class="btn" onclick="sfxClick();stopMenuMusic();showScreen('titleScreen')" style="font-size:0.8rem;margin-bottom:20px;">← BACK</button>
+</div>
+
+<!-- ANIMATRONIC DETAIL -->
+<div id="animDetailScreen" class="screen">
+  <div id="animDetailContent" style="max-width:640px;width:100%;padding:20px;overflow-y:auto;"></div>
+  <button class="btn" onclick="sfxClick();showScreen('animScreen')" style="font-size:0.8rem;margin-bottom:20px;">← BACK</button>
+</div>
+
+<!-- HOW TO PLAY -->
+<div id="howtoScreen" class="screen" tabindex="0">
+  <h2 style="font-family:'Creepster',cursive;color:#cc0000;font-size:2rem;margin-bottom:16px;">HOW TO PLAY</h2>
+  <div class="tut-box"><strong>LEFT DOOR</strong> — Blocks Monkey D. and BanPo. Close when danger light appears.<span class="tut-th">ประตูซ้าย — ปิดเพื่อกัน Monkey D. และ BanPo เมื่อไฟสัญญาณเป็นสีแดง</span></div>
+  <div class="tut-box"><strong>RIGHT DOOR</strong> — Blocks Blackwolf and FIFA. If battery = 0%, Blackwolf kills through closed doors!<span class="tut-th">ประตูขวา — กัน Blackwolf และ FIFA ถ้าแบตหมด Blackwolf จะทะลุประตูได้!</span></div>
+  <div class="tut-box"><strong>BATTERY</strong> — Watching cameras: −1.1%/s. Each closed door: −1.45%/s. At 0% = Power Failure!<span class="tut-th">แบตเตอรี่ — ดูกล้อง: −1.1%/วิ · ปิดประตูแต่ละบาน: −1.45%/วิ · ถ้าหมด = ไฟดับ!</span></div>
+  <div class="tut-box"><strong>MUSIC BOX (CAM 3)</strong> — Hold WIND to refill (+1.5s/s). At 0s Mr. Sleepy rushes you!<span class="tut-th">กล่องดนตรี (กล้อง 3) — กดค้างเพื่อเติม (+1.5วิ/วิ) ถ้า 0 วิ Mr. Sleepy จะบุกทันที!</span></div>
+  <div class="tut-box"><strong>BLACKWOLF 🤤 MODE</strong> — He stands at right door. Close door → he retreats (3s cooldown).<br><strong>😈 MODE</strong> — He beeps 4 times. Close door during beep 3 or 4 to block him. Miss = he enters!<span class="tut-th">Blackwolf 🤤 — ยืนที่ประตูขวา ปิดประตูเพื่อไล่กลับ (쿨ดาวน์ 3 วิ)<br>😈 — มีเสียงบี๊บ 4 ครั้ง ปิดประตูตอนบี๊บ 3 หรือ 4 เพื่อกัน ถ้าพลาด = โดนจับ!</span></div>
+  <div class="tut-box"><strong>FIFA 🦭</strong> — He beeps 3 times then walks the right zone and steals 10% battery. Close door anytime during beeps to stop him. No window — just stop him before he leaves!<span class="tut-th">FIFA 🦭 — บี๊บ 3 ครั้งแล้วเดินโซนขวา ขโมยแบต 10% ปิดประตูระหว่างบี๊บเพื่อหยุดเขา</span></div>
+  <div class="tut-box"><strong>KEYS</strong> — Q = Left Door &nbsp;|&nbsp; E = Right Door &nbsp;|&nbsp; C = Camera &nbsp;|&nbsp; 1-4 = Switch cam &nbsp;|&nbsp; Space = Wind<span class="tut-th">ปุ่ม: Q=ประตูซ้าย · E=ประตูขวา · C=กล้อง · 1-4=สลับกล้อง · Space=หมุนกล่องดนตรี</span></div>
+  <div id="luckyIndicator">
+    <div class="lucky-dot" id="ld0"></div><div class="lucky-dot" id="ld1"></div>
+    <div class="lucky-dot" id="ld2"></div><div class="lucky-dot" id="ld3"></div>
+    <div class="lucky-dot" id="ld4"></div>
+  </div>
+  <div id="luckyUnlockMsg">🌟 ALL NIGHTS &amp; CUTSCENES UNLOCKED! 🌟</div>
+  <button class="btn" onclick="sfxClick();stopMenuMusic();showScreen('titleScreen')" style="margin-top:16px;">← BACK</button>
+</div>
+
+<!-- GAME -->
+<div id="gameScreen" class="screen">
+  <div id="hud">
+    <div class="hud-item"><span class="hud-label">NIGHT</span><span class="hud-val" id="nightDisplay">1</span></div>
+    <div class="hud-item"><span class="hud-label">TIME</span><span class="hud-val" id="timeDisplay">12 AM</span></div>
+    <div class="hud-item"><span class="hud-label">BATTERY</span><div class="bar-wrap"><div class="bar-fill" id="battBar" style="width:100%;background:#00cc44;"></div></div></div>
+    <div class="hud-item">
+      <span class="hud-label">MUSIC BOX</span>
+      <div class="bar-wrap"><div class="bar-fill" id="musicBar" style="width:100%;background:#0088ff;"></div></div>
+      <span style="font-size:0.55rem;color:#0088ff;font-family:'Share Tech Mono',monospace;" id="musicSecs">30s</span>
+    </div>
+  </div>
+  <div id="mainArea">
+    <div id="officeView">
+      <div id="sleepyRushWarning">🏃 MR. SLEEPY IS COMING 🏃<br><span style="font-size:0.6em">3 SECONDS...</span></div>
+      <div id="sleepyWarning">⚠ WIND THE MUSIC BOX ⚠<br><span style="font-size:0.7em">MR. SLEEPY IS WAKING UP</span></div>
+      <div class="door-area" id="leftDoorArea">
+        <div class="door-frame">
+          <div class="door-panel" id="leftPanel" style="transform:scaleX(0.06);"></div>
+          <div class="door-light off" id="leftLight"></div>
+          <div class="door-eye" id="leftEye">👁</div>
+        </div>
+        <button class="door-btn" id="leftBtn" onclick="toggleDoor('left')">DOOR L</button>
+      </div>
+      <div class="desk"><div class="monitor"><span id="monTxt">CAMERA<br>OFFLINE</span></div></div>
+      <div class="door-area" id="rightDoorArea">
+        <div class="door-frame">
+          <div class="door-panel" id="rightPanel" style="transform:scaleX(0.06);transform-origin:right;"></div>
+          <div class="door-light off" id="rightLight"></div>
+          <div class="door-eye" id="rightEye">👁</div>
+          <div id="bwModeLabel"></div>
+        </div>
+        <button class="door-btn" id="rightBtn" onclick="toggleDoor('right')">DOOR R</button>
+      </div>
+
+      <!-- BW beeps (4 dots, top) -->
+      <div id="bwBeepDisplay">
+        <div class="bw-beep-row"><div class="bw-beep-dot" id="bbd0"></div><div class="bw-beep-dot" id="bbd1"></div><div class="bw-beep-dot" id="bbd2"></div><div class="bw-beep-dot" id="bbd3"></div></div>
+        <div id="bwBeepLabel">🐺 BEEP</div>
+        <div id="bwBeepPhase"></div>
+      </div>
+
+      <!-- FIFA beeps (3 dots, below BW) -->
+      <div id="fifaBeepDisplay">
+        <div class="beep-row"><div class="beep-dot" id="bd0"></div><div class="beep-dot" id="bd1"></div><div class="beep-dot" id="bd2"></div></div>
+        <div id="fifaBeepLabel">🦭 BEEP</div>
+      </div>
+    </div>
+
+    <div id="cameraView">
+      <div class="cam-screen">
+        <div class="cam-noise"></div>
+        <div class="cam-label" id="camLabel">CAM 1A - ENTRANCE</div>
+        <div class="cam-room active" id="cr0"><div class="cam-room-bg"></div><div class="cam-room-floor"></div><div class="cam-room-wall"></div></div>
+        <div class="cam-room" id="cr1"><div class="cam-room-bg" style="background:linear-gradient(180deg,#000800,#001000);"></div><div class="cam-room-floor"></div><div class="cam-room-wall"></div></div>
+        <div class="cam-room" id="cr2"><div class="cam-room-bg" style="background:linear-gradient(180deg,#080008,#0d000d);"></div><div class="cam-room-floor" style="border-top-color:#330033;background:linear-gradient(180deg,#080008,#040004);"></div><div class="cam-room-wall" style="border-bottom-color:#330033;"></div></div>
+        <div class="cam-room" id="cr3"><div class="cam-room-bg" style="background:linear-gradient(180deg,#080800,#0d0d00);"></div><div class="cam-room-floor" style="border-top-color:#333300;background:linear-gradient(180deg,#060600,#030300);"></div><div class="cam-room-wall" style="border-bottom-color:#333300;"></div></div>
+        <div id="camEnemies"></div>
+        <div id="musicBoxUI">
+          <div style="font-size:0.7rem;color:#0088ff;margin-bottom:6px;letter-spacing:2px;">♪ MUSIC BOX</div>
+          <button id="windBtn" onmousedown="startWinding()" onmouseup="stopWinding()" onmouseleave="stopWinding()" ontouchstart="startWinding(event)" ontouchend="stopWinding(event)" ontouchcancel="stopWinding(event)">▶ WIND</button>
+          <div style="font-size:0.6rem;color:#444;margin-top:4px;">HOLD TO WIND</div>
+        </div>
+      </div>
+      <div class="cam-nav">
+        <button class="cam-btn active" onclick="switchCam(0)">CAM 1A</button>
+        <button class="cam-btn" onclick="switchCam(1)">CAM 1B</button>
+        <button class="cam-btn" onclick="switchCam(2)">CAM 2A</button>
+        <button class="cam-btn" onclick="switchCam(3)">CAM 3 ♪</button>
+      </div>
+    </div>
+  </div>
+  <div id="controls">
+    <div class="ctrl-group"><span class="ctrl-label">LEFT</span><span id="leftStatus" style="font-size:0.65rem;color:#555;">OPEN</span></div>
+    <button class="camera-toggle-btn" id="camToggleBtn" onclick="toggleCamera()">📹 CAMERAS</button>
+    <div class="ctrl-group"><span class="ctrl-label">RIGHT</span><span id="rightStatus" style="font-size:0.65rem;color:#555;">OPEN</span></div>
+  </div>
+</div>
+
+<!-- POWER FAILURE -->
+<div id="powerFailOverlay">
+  <div id="powerFailTitle">⚡ POWER FAILURE ⚡</div>
+  <div id="powerFailSub">DOORS OFFLINE — CAMERAS DOWN</div>
+  <div class="creep-panel" id="cp0"><div class="creep-emoji" id="creepEmoji1">👁</div><div class="creep-text">SOMETHING IS APPROACHING...</div></div>
+  <div class="creep-panel" id="cp1"><div class="creep-emoji" id="creepEmoji2">👁</div><div class="creep-text">IT'S GETTING CLOSER...</div></div>
+  <div class="creep-panel" id="cp2"><div class="creep-emoji" id="creepEmoji3">👁</div><div class="creep-text">IT'S RIGHT THERE...</div></div>
+</div>
+
+<!-- JUMPSCARE -->
+<div id="jumpscareScreen">
+  <div id="jumpscareEmoji">👁️</div>
+  <div id="jumpscareText">GAME OVER</div>
+</div>
+
+<!-- GAME OVER -->
+<div id="endScreen" class="screen">
+  <div id="endTitle" style="color:#cc0000;">GAME OVER</div>
+  <div id="endMsg">They got you.</div>
+  <button class="btn" onclick="sfxClick();restartNight()">↺ TRY AGAIN</button>
+  <button class="btn" onclick="sfxClick();showScreen('nightSelectScreen');renderNightSelect();playMenuMusic('nightSelect')" style="font-size:0.8rem;">🌙 SELECT NIGHT</button>
+  <button class="btn" onclick="sfxClick();showScreen('titleScreen')" style="font-size:0.8rem;">◀ TITLE</button>
+</div>
+
+<!-- NIGHT COMPLETE -->
+<div id="nightCompleteScreen" class="screen">
+  <h2>✓ NIGHT COMPLETE</h2>
+  <p id="completeMsg">You survived!</p>
+  <button class="btn" id="nextNightBtn" onclick="sfxClick();nextNight()">▶ NEXT NIGHT</button>
+  <button class="btn" onclick="sfxClick();showScreen('nightSelectScreen');renderNightSelect();playMenuMusic('nightSelect')" style="font-size:0.8rem;">🌙 SELECT NIGHT</button>
+  <button class="btn" onclick="sfxClick();showScreen('titleScreen')" style="font-size:0.8rem;">◀ TITLE</button>
+</div>
+
+<!-- CUTSCENE OVERLAY -->
+<div id="cutsceneOverlay">
+  <div class="cs-stage" id="csStage"></div>
+  <div class="cs-bar">
+    <div class="cs-progress-wrap"><div class="cs-progress-fill" id="csProgress" style="width:0%"></div></div>
+    <button class="cs-skip-btn" onclick="skipCutscene()">SKIP ▶▶</button>
+  </div>
+</div>
+
+<!-- N5 CREDITS -->
+<div id="creditsOverlay">
+  <button id="credits-skip-btn" onclick="skipN5Credits()">SKIP ▶▶</button>
+  <div class="credits-scroll">
+    <div class="credits-title">MANNEQUIN NIGHTS</div>
+    <div style="color:#444;font-size:0.7rem;letter-spacing:3px;">EPISODE 1 — END</div>
+    <div style="font-family:'Creepster',cursive;font-size:clamp(1.2rem,3vw,2rem);color:#884400;margin-top:20px;">It was all a dream.</div>
+    <div style="color:#888;font-size:0.75rem;margin-top:6px;font-style:italic;">มันเป็นแค่ความฝัน</div>
+    <div style="color:#444;font-size:0.65rem;margin-top:10px;">Or was it? / หรือว่าจริง?</div>
+    <div style="color:#333;font-size:0.65rem;margin-top:40px;letter-spacing:3px;">— NIGHT 6 AWAITS — คืนที่ 6 รอคุณอยู่ —</div>
+  </div>
+</div>
+
+<!-- FINAL CREDITS -->
+<div id="finalCreditsOverlay">
+  <button id="fc-skip-btn" onclick="skipFinalCredits()">SKIP ▶▶</button>
+  <div class="fc-scroll">
+    <div class="fc-title">THANK YOU FOR PLAYING!</div>
+    <div class="fc-body">Gamer, you made it through the Abandoned Imprint.<br>This game was a collaboration between<br><span style="color:#ff8800;">Lucky Gamer Cool</span> &amp; <span style="color:#ff8800;">AI Claude</span>.<br><br><span style="font-size:0.8em;color:#886644;">ขอบคุณที่เล่น! คุณผ่าน Abandoned Imprint แล้ว<br>เกมนี้สร้างร่วมกันโดย Lucky Gamer Cool และ AI Claude</span></div>
+    <div style="color:#886644;font-size:0.7rem;margin-top:16px;letter-spacing:2px;">— ALL WORK IS A COLLABORATION BETWEEN LUCKY GAMER COOL AND AI CLAUDE —</div>
+    <a class="fc-link" href="https://tipme.in.th/f95d5e5fc4d1afc7da78c128" target="_blank">☕ Support the Creators</a>
+    <div><button class="fc-home-btn" onclick="fcGoHome()">▶ BACK TO TITLE</button></div>
+  </div>
+</div>
+
+<script>
+// ================================================================
+// MUSIC SYSTEM
+// ================================================================
+const TRACK_URLS={
+  title:      'https://files.catbox.moe/npox7o.mp3',
+  nightSelect:'https://files.catbox.moe/npox7o.mp3',
+  anim:       'https://files.catbox.moe/qtpubk.mp3',
+  cutscene:   'https://files.catbox.moe/dcvrda.mp3',
+  howto:      'https://files.catbox.moe/6dgmeg.mp3',
+  n5credits:  'https://files.catbox.moe/9odequ.mp3',
+  n6credits:  'https://files.catbox.moe/9n69pu.mp3',
+};
+let currentMenuTrack=null,menuMuted=false,menuVol=0.75;
+const audioCache={};
+let cinAudio=null;
+
+function getAudioForTrack(track){
+  const url=TRACK_URLS[track]||TRACK_URLS.title;
+  if(!audioCache[url]){const a=new Audio(url);a.loop=true;a.volume=menuVol;audioCache[url]=a;}
+  return audioCache[url];
+}
+function playMenuMusic(track){
+  if(currentMenuTrack===track)return;
+  if(currentMenuTrack){const p=getAudioForTrack(currentMenuTrack);p.pause();p.currentTime=0;}
+  currentMenuTrack=track;
+  const a=getAudioForTrack(track);
+  a.volume=menuMuted?0:menuVol;
+  if(!menuMuted)a.play().catch(()=>{});
+  showMusicWidget(track);
+}
+function stopMenuMusic(){
+  if(currentMenuTrack){const a=getAudioForTrack(currentMenuTrack);a.pause();a.currentTime=0;}
+  currentMenuTrack=null;hideMusicWidget();
+}
+function showMusicWidget(track){
+  const labels={title:'MAIN MENU',nightSelect:'NIGHT SELECT',howto:'HOW TO PLAY',cutscene:'CUTSCENES',anim:'ANIMATRONICS'};
+  document.getElementById('mwLabel').textContent=labels[track]||'MUSIC';
+  document.getElementById('mwVolSlider').value=Math.round(menuVol*100);
+  document.getElementById('mwVolPct').textContent=Math.round(menuVol*100)+'%';
+  document.getElementById('mwMuteBtn').textContent=menuMuted?'🔇':'🔊';
+  document.getElementById('musicWidget').style.display='flex';
+}
+function hideMusicWidget(){document.getElementById('musicWidget').style.display='none';}
+function setMenuMusicVol(val){
+  menuVol=val/100;
+  document.getElementById('mwVolPct').textContent=val+'%';
+  if(currentMenuTrack)getAudioForTrack(currentMenuTrack).volume=menuVol;
+  if(menuMuted&&menuVol>0){menuMuted=false;document.getElementById('mwMuteBtn').textContent='🔊';}
+}
+function toggleMenuMute(){
+  menuMuted=!menuMuted;
+  document.getElementById('mwMuteBtn').textContent=menuMuted?'🔇':'🔊';
+  if(currentMenuTrack){const a=getAudioForTrack(currentMenuTrack);if(menuMuted)a.pause();else{a.volume=menuVol;a.play().catch(()=>{});}}
+  sfxClick();
+}
+function playCinAudio(url){
+  if(cinAudio){cinAudio.pause();cinAudio=null;}
+  if(currentMenuTrack)getAudioForTrack(currentMenuTrack).pause();
+  cinAudio=new Audio(url);cinAudio.loop=false;cinAudio.volume=menuMuted?0:menuVol;
+  cinAudio.play().catch(()=>{});
+}
+function stopCinAudio(){if(cinAudio){cinAudio.pause();cinAudio.currentTime=0;cinAudio=null;}}
+function triggerTitleMusic(){
+  const btn=document.getElementById('playMusicBtn');
+  const ts=document.getElementById('titleMusicStatus');
+  currentMenuTrack='title';
+  const a=getAudioForTrack('title');a.volume=menuVol;
+  a.play().then(()=>{
+    if(btn){btn.textContent='⏸ PAUSE MUSIC';btn.onclick=pauseTitleMusic;}
+    if(ts)ts.textContent='♪ now playing — main theme';
+    showMusicWidget('title');
+  }).catch(()=>{if(ts)ts.textContent='⚠ playback blocked — try again';});
+}
+function pauseTitleMusic(){
+  const btn=document.getElementById('playMusicBtn');
+  const ts=document.getElementById('titleMusicStatus');
+  const a=getAudioForTrack('title');
+  if(a.paused){a.play().catch(()=>{});if(btn)btn.textContent='⏸ PAUSE MUSIC';if(ts)ts.textContent='♪ now playing — main theme';}
+  else{a.pause();if(btn)btn.textContent='▶ PLAY MUSIC';if(ts)ts.textContent='♪ paused';}
+}
+
+// ================================================================
+// DOWNLOAD
+// ================================================================
+function downloadGame(){
+  const blob=new Blob([document.documentElement.outerHTML],{type:'text/html'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mannequin-nights.html';a.click();
+}
+
+// ================================================================
+// CONSTANTS
+// ================================================================
+const TIME_LABELS=['12 AM','1 AM','2 AM','3 AM','4 AM','5 AM','6 AM'];
+const CAM_NAMES=['CAM 1A - ENTRANCE','CAM 1B - HALL','CAM 2A - BACKSTAGE','CAM 3 - STORAGE ♪'];
+const MB_MAX=30;
+const NIGHT_TOTAL_MS=[60000,90000,180000,210000,240000,300000];
+const ENEMY_CFG={
+  monkey:   {name:'Monkey D.',side:'left', camMap:[0,1,2,'left']},
+  banpo:    {name:'BanPo',    side:'left', camMap:[1,0,2,'left']},
+  blackwolf:{name:'Blackwolf',side:'right',camMap:[0,2,3,'right']},
+  sleepy:   {name:'Mr.Sleepy',side:'right',camMap:[3,3,3,'right']},
+};
+const NIGHT_CFG={
+  1:{mc:0.04,ae:['monkey']},
+  2:{mc:0.07,ae:['monkey','banpo']},
+  3:{mc:0.11,ae:['monkey','banpo','blackwolf']},
+  4:{mc:0.15,ae:['monkey','banpo','blackwolf','sleepy']},
+  5:{mc:0.20,ae:['monkey','banpo','blackwolf','sleepy']},
+  6:{mc:0.22,ae:['monkey','banpo','blackwolf','sleepy']},
+};
+// Battery rates
+const BATT_CAM_RATE=1.1;
+const BATT_DOOR_RATE=1.45; // fixed from 2.3
+// Music box wind rate per second
+const MB_WIND_RATE=1.5; // fixed from 1
+const JS_DATA={
+  monkey:   {emoji:'🧍',text:'MONKEY D. GOT YOU!'},
+  banpo:    {emoji:'🧍',text:'BANPO GOT YOU!'},
+  blackwolf:{emoji:'🐺',text:'BLACKWOLF KILLED YOU!'},
+  sleepy:   {emoji:'😴',text:'MR. SLEEPY GOT YOU!'},
+  power:    {emoji:'💀',text:'POWER FAILURE — THEY GOT IN!'},
+};
+
+// ================================================================
+// UNLOCK STATE
+// ================================================================
+let unlockedNights=new Set([1]);
+let unlockedCutscenes=new Set(['1']);
+let luckyCodeActive=false;
+
+// ================================================================
+// GAME STATE
+// ================================================================
+const G={
+  night:1,selNight:1,hour:0,gameActive:false,
+  cameraOpen:false,currentCam:0,
+  doors:{left:false,right:false},
+  battery:100,musicBox:MB_MAX,isWinding:false,
+  sleepyActive:false,sleepyRushing:false,powerFailed:false,
+  // FIFA state
+  fifaActive:false,fifaPos:0,fifaAtDoor:false,fifaFrozen:false,
+  fifaBeepCount:0,fifaBeeping:false,
+  // Blackwolf state
+  bwAtDoor:false,bwMode:'normal', // 'normal'=🤤 'rage'=😈
+  bwBeepCount:0,bwBeeping:false,bwBeepBlocked:false,
+  // Timers
+  hourTO:null,tickInterval:null,mbInterval:null,fifaTO:null,
+  bwBeepTO:null,bwAttackTO:null,bwCoolTO:null,
+};
+const ES={
+  monkey:   {pos:0,active:false,atDoor:false,frozen:false},
+  banpo:    {pos:0,active:false,atDoor:false,frozen:false},
+  blackwolf:{pos:0,active:false,atDoor:false,frozen:false},
+  sleepy:   {pos:0,active:false,atDoor:false,frozen:false},
+};
+
+// ================================================================
+// SFX
+// ================================================================
+let audioCtx=null;
+function getAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playTone(freq,type,dur,vol,delay=0){
+  try{const c=getAudio();const o=c.createOscillator();const g=c.createGain();o.connect(g);g.connect(c.destination);o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,c.currentTime+delay);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+delay+dur);o.start(c.currentTime+delay);o.stop(c.currentTime+delay+dur);}catch(e){}
+}
+function playNoise(dur,vol,delay=0){
+  try{const c=getAudio();const sr=c.sampleRate;const buf=c.createBuffer(1,sr*dur,sr);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const src=c.createBufferSource();const g=c.createGain();src.buffer=buf;src.connect(g);g.connect(c.destination);g.gain.setValueAtTime(vol,c.currentTime+delay);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+delay+dur);src.start(c.currentTime+delay);src.stop(c.currentTime+delay+dur);}catch(e){}
+}
+function sfxClick(){playTone(440,'sine',0.08,0.18);playTone(660,'sine',0.05,0.1,0.05);}
+function sfxAnimCard(){playTone(120,'triangle',0.25,0.3);playTone(220,'sine',0.3,0.12);playNoise(0.12,0.15);}
+function sfxNightSelect(){playTone(330,'sine',0.12,0.2);playTone(495,'sine',0.08,0.15,0.1);}
+function sfxCsCard(){playTone(560,'sine',0.1,0.2);playTone(700,'sine',0.07,0.12,0.08);}
+
+// ================================================================
+// LUCKY CODE
+// ================================================================
+const SECRET='lucky';let luckyBuf='';
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('howtoScreen').classList.contains('active'))return;
+  if(luckyCodeActive)return;
+  const ch=e.key.toLowerCase();
+  if(SECRET[luckyBuf.length]===ch){luckyBuf+=ch;lightLucky(luckyBuf.length-1);
+    if(luckyBuf===SECRET){luckyCodeActive=true;[1,2,3,4,5,6].forEach(n=>unlockedNights.add(n));['1','2','3','4','5','6','n5end','n6end'].forEach(k=>unlockedCutscenes.add(k));document.getElementById('luckyUnlockMsg').style.display='block';[880,1100,1320,1760].forEach((f,i)=>playTone(f,'sine',0.35,0.3,i*0.12));renderNightSelect();}
+  }else{luckyBuf='';if(!luckyCodeActive)resetLuckyDots();}
+});
+function lightLucky(i){const d=document.getElementById('ld'+i);if(d)d.classList.add('lit');}
+function resetLuckyDots(){for(let i=0;i<5;i++){const d=document.getElementById('ld'+i);if(d)d.classList.remove('lit');}}
+function onShowHowTo(){
+  luckyBuf='';
+  if(luckyCodeActive){for(let i=0;i<5;i++)lightLucky(i);document.getElementById('luckyUnlockMsg').style.display='block';}
+  else{resetLuckyDots();document.getElementById('luckyUnlockMsg').style.display='none';}
+  document.getElementById('howtoScreen').focus();
+}
+
+// ================================================================
+// SCREENS
+// ================================================================
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function openCsMenu(){renderCsMenu();showScreen('cutsceneMenuScreen');playMenuMusic('cutscene');}
+
+// ================================================================
+// NIGHT SELECT
+// ================================================================
+const NIGHT_META=[
+  {n:1,diff:'EASY',   dur:'1 min',  enemies:'Monkey D.'},
+  {n:2,diff:'EASY+',  dur:'1.5 min',enemies:'Monkey D. + BanPo'},
+  {n:3,diff:'MEDIUM', dur:'3 min',  enemies:'+ Blackwolf'},
+  {n:4,diff:'HARD',   dur:'3.5 min',enemies:'+ Mr. Sleepy'},
+  {n:5,diff:'HARDER', dur:'4 min',  enemies:'Same + faster'},
+  {n:6,diff:'BRUTAL', dur:'5 min',  enemies:'+ FIFA 🦭'},
+];
+function renderNightSelect(){
+  const grid=document.getElementById('nightGrid');grid.innerHTML='';
+  NIGHT_META.forEach(m=>{
+    const sel=unlockedNights.has(m.n);
+    const card=document.createElement('div');
+    card.id='nc'+m.n;
+    card.className=`night-card n${m.n} ${sel?'selectable':'locked'}`;
+    card.innerHTML=`<div class="selected-indicator"></div>`+(!sel?`<div class="lock-icon">🔒</div>`:'')+`<div class="night-num">${m.n}</div><div class="night-label">NIGHT ${m.n}</div><div class="night-enemies">${m.enemies}</div><div class="night-diff">${m.diff} · ${m.dur}</div>`;
+    if(sel)card.onclick=()=>{sfxNightSelect();selectNight(m.n);};
+    grid.appendChild(card);
+  });
+  let toSel=G.selNight;
+  if(!unlockedNights.has(toSel))toSel=Math.max(...Array.from(unlockedNights));
+  selectNight(toSel);
+}
+function selectNight(n){
+  if(!unlockedNights.has(n))return;
+  G.selNight=n;
+  document.querySelectorAll('.night-card').forEach(c=>c.classList.remove('selected'));
+  const nc=document.getElementById('nc'+n);if(nc)nc.classList.add('selected');
+  document.getElementById('selNightLbl').textContent=n;
+}
+
+// ================================================================
+// START / RESTART / NEXT
+// ================================================================
+function startSelectedNight(){G.night=G.selNight;stopMenuMusic();if(G.night===1)playCutscene('1intro',()=>actuallyBeginNight());else actuallyBeginNight();}
+function restartNight(){actuallyBeginNight();}
+function nextNight(){G.night=Math.min(G.night+1,6);G.selNight=G.night;actuallyBeginNight();}
+
+function actuallyBeginNight(){
+  const cfg=NIGHT_CFG[Math.min(G.night,6)];
+  Object.assign(G,{
+    hour:0,battery:100,musicBox:MB_MAX,isWinding:false,
+    cameraOpen:false,doors:{left:false,right:false},gameActive:true,
+    sleepyRushing:false,powerFailed:false,
+    fifaPos:0,fifaAtDoor:false,fifaFrozen:false,fifaBeepCount:0,fifaBeeping:false,
+    bwAtDoor:false,bwMode:'normal',bwBeepCount:0,bwBeeping:false,bwBeepBlocked:false,
+  });
+  clearAllTimers();stopCinAudio();
+  Object.keys(ES).forEach(k=>Object.assign(ES[k],{pos:0,active:false,atDoor:false,frozen:false}));
+  cfg.ae.forEach(k=>ES[k].active=true);
+  G.sleepyActive=ES.sleepy.active;G.fifaActive=(G.night===6);
+  document.getElementById('nightDisplay').textContent=G.night;
+  document.getElementById('timeDisplay').textContent=TIME_LABELS[0];
+  document.getElementById('sleepyWarning').style.display='none';
+  document.getElementById('sleepyRushWarning').style.display='none';
+  document.getElementById('monTxt').textContent='CAMERA\nOFFLINE';
+  document.getElementById('camToggleBtn').textContent='📹 CAMERAS';
+  document.getElementById('camToggleBtn').classList.remove('active');
+  setDoorVisual('left',false);setDoorVisual('right',false);
+  setLight('left','off');setLight('right','off');
+  showEye('left',false);showEye('right',false);
+  document.getElementById('rightEye').textContent='👁';
+  document.getElementById('bwModeLabel').style.display='none';
+  hideCam();updateMusicBoxHUD();updateBattHUD();
+  hideFifaBeep();hideBwBeep();
+  document.getElementById('powerFailOverlay').classList.remove('active');
+  document.getElementById('powerFailOverlay').style.display='none';
+  hideMusicWidget();resetButtonStates();
+  showScreen('gameScreen');
+  scheduleHour();
+  G.tickInterval=setInterval(gameTick,1000);
+  G.mbInterval=setInterval(mbTick,1000);
+  if(G.fifaActive)G.fifaTO=setTimeout(()=>{if(G.gameActive)fifaStartCycle();},15000);
+}
+function clearAllTimers(){
+  clearInterval(G.tickInterval);clearInterval(G.mbInterval);
+  clearTimeout(G.hourTO);clearTimeout(G.bwBeepTO);clearTimeout(G.bwAttackTO);
+  clearTimeout(G.bwCoolTO);clearTimeout(G.fifaTO);
+}
+
+// ================================================================
+// CLOCK
+// ================================================================
+function scheduleHour(){
+  if(!G.gameActive)return;
+  const hourDur=NIGHT_TOTAL_MS[Math.min(G.night-1,5)]/6;
+  G.hourTO=setTimeout(()=>{
+    if(!G.gameActive)return;
+    G.hour++;
+    document.getElementById('timeDisplay').textContent=TIME_LABELS[Math.min(G.hour,6)];
+    if(G.hour>=6)nightComplete();else scheduleHour();
+  },hourDur);
+}
+
+// ================================================================
+// GAME TICK
+// ================================================================
+function gameTick(){
+  if(!G.gameActive||G.powerFailed)return;
+  const cfg=NIGHT_CFG[Math.min(G.night,6)];
+  let drain=0;
+  if(G.cameraOpen)drain+=BATT_CAM_RATE;
+  if(G.doors.left)drain+=BATT_DOOR_RATE;
+  if(G.doors.right)drain+=BATT_DOOR_RATE;
+  if(drain>0){G.battery=Math.max(0,G.battery-drain);updateBattHUD();if(G.battery<=0){triggerPowerFailure();return;}}
+  Object.entries(ES).forEach(([k,e])=>{
+    if(!e.active||k==='sleepy'||e.frozen||e.atDoor)return;
+    if(Math.random()<cfg.mc)moveEnemy(k,e);
+  });
+  updateCamView();
+}
+
+// ================================================================
+// MUSIC BOX TICK
+// ================================================================
+function mbTick(){
+  if(!G.gameActive||!G.sleepyActive||G.powerFailed)return;
+  G.musicBox=G.isWinding?Math.min(MB_MAX,G.musicBox+MB_WIND_RATE):Math.max(0,G.musicBox-1);
+  updateMusicBoxHUD();
+  const warn=document.getElementById('sleepyWarning');
+  if(G.musicBox<=6&&G.musicBox>0&&!G.sleepyRushing){warn.style.display='block';playWarning();}
+  else warn.style.display='none';
+  if(G.musicBox<=0&&!G.sleepyRushing)sleepyRush();
+}
+
+// ================================================================
+// POWER FAILURE
+// ================================================================
+function triggerPowerFailure(){
+  if(G.powerFailed)return;
+  G.powerFailed=true;clearAllTimers();
+  ['left','right'].forEach(side=>{G.doors[side]=false;setDoorVisual(side,false);setLight(side,'off');document.getElementById(side+'Status').textContent='OPEN';document.getElementById(side+'Status').style.color='#555';});
+  if(G.cameraOpen){hideCam();G.cameraOpen=false;}
+  document.getElementById('camToggleBtn').classList.remove('active');
+  document.getElementById('camToggleBtn').textContent='📹 CAMERAS';
+  document.getElementById('monTxt').textContent='NO POWER';
+  document.getElementById('camToggleBtn').disabled=true;
+  document.getElementById('leftBtn').disabled=true;
+  document.getElementById('rightBtn').disabled=true;
+  let intruder='monkey';
+  for(const k of ['blackwolf','sleepy','banpo','monkey']){if(ES[k]&&ES[k].active){intruder=k;break;}}
+  const icons={monkey:'🧍',banpo:'🧍',blackwolf:'🐺',sleepy:'😴',fifa:'🦭'};
+  const ico=icons[intruder]||'👁';
+  ['creepEmoji1','creepEmoji2','creepEmoji3'].forEach(id=>document.getElementById(id).textContent=ico);
+  const ov=document.getElementById('powerFailOverlay');ov.style.display='flex';ov.classList.add('active');
+  document.querySelectorAll('.creep-panel').forEach(p=>p.classList.remove('active'));
+  playRush();
+  document.getElementById('cp0').classList.add('active');
+  setTimeout(()=>{document.getElementById('cp0').classList.remove('active');document.getElementById('cp1').classList.add('active');playTone(200,'sawtooth',0.4,0.8);},1500);
+  setTimeout(()=>{document.getElementById('cp1').classList.remove('active');document.getElementById('cp2').classList.add('active');playTone(150,'sawtooth',0.5,1.0);},3000);
+  setTimeout(()=>{ov.classList.remove('active');ov.style.display='none';doJumpscare(intruder,true);},5000);
+}
+function resetButtonStates(){
+  document.getElementById('camToggleBtn').disabled=false;
+  document.getElementById('leftBtn').disabled=false;
+  document.getElementById('rightBtn').disabled=false;
+}
+
+// ================================================================
+// ENEMY MOVEMENT
+// ================================================================
+function moveEnemy(k,e){
+  e.pos=Math.min(e.pos+1,3);
+  const dest=ENEMY_CFG[k].camMap[e.pos];
+  if(dest==='left'||dest==='right'){
+    e.atDoor=true;
+    if(k==='blackwolf')bwArrive();
+    else{setLight(ENEMY_CFG[k].side,'danger');showEye(ENEMY_CFG[k].side,true);setTimeout(()=>{if(G.gameActive&&e.atDoor&&!G.doors[ENEMY_CFG[k].side])doJumpscare(k);},1500);}
+  }
+}
+
+// ================================================================
+// BLACKWOLF — TWO MODES
+// ================================================================
+function bwArrive(){
+  G.bwAtDoor=true;ES.blackwolf.atDoor=true;
+  // randomly pick mode each visit
+  G.bwMode=Math.random()<0.5?'normal':'rage';
+  G.bwBeepCount=0;G.bwBeeping=false;G.bwBeepBlocked=false;
+  showEye('right',true);
+  const modeLabel=document.getElementById('bwModeLabel');
+  if(G.bwMode==='normal'){
+    // 🤤 mode: just stands there, close door to repel
+    document.getElementById('rightEye').textContent='🤤';
+    modeLabel.textContent='🤤 CLOSE DOOR!';modeLabel.style.display='block';
+    setLight('right','danger');
+    // If door not closed within 10s → attack
+    G.bwAttackTO=setTimeout(()=>{
+      if(!G.gameActive||!G.bwAtDoor||G.bwBeepBlocked)return;
+      doJumpscare('blackwolf');
+    },10000);
+  } else {
+    // 😈 mode: 4 beeps, must close door on beep 3 or 4
+    document.getElementById('rightEye').textContent='😈';
+    modeLabel.textContent='😈 BEEPING!';modeLabel.style.display='block';
+    setLight('right','warn');
+    G.bwBeeping=true;
+    document.getElementById('bwBeepDisplay').style.display='flex';
+    bwDoBeep(0);
+  }
+}
+
+function bwDoBeep(idx){
+  if(!G.gameActive||!G.bwAtDoor)return;
+  G.bwBeepCount=idx+1;
+  const dot=document.getElementById('bbd'+idx);
+  if(dot)dot.classList.add('lit');
+  playBwBeep(idx);
+  const phaseEl=document.getElementById('bwBeepPhase');
+  if(phaseEl)phaseEl.textContent=idx<2?`BEEP ${G.bwBeepCount}/4...`:'CLOSE DOOR NOW!';
+  if(idx<3){
+    G.bwBeepTO=setTimeout(()=>{if(G.gameActive&&G.bwAtDoor&&!G.bwBeepBlocked)bwDoBeep(idx+1);},1000);
+  } else {
+    // beep 4 done — attack if not blocked
+    G.bwAttackTO=setTimeout(()=>{
+      if(!G.gameActive||G.bwBeepBlocked)return;
+      doJumpscare('blackwolf');
+    },800);
+  }
+}
+
+function bwRetreat(){
+  G.bwAtDoor=false;ES.blackwolf.atDoor=false;
+  G.bwBeeping=false;G.bwBeepBlocked=false;G.bwBeepCount=0;
+  clearTimeout(G.bwBeepTO);clearTimeout(G.bwAttackTO);
+  document.getElementById('rightEye').textContent='👁';
+  document.getElementById('bwModeLabel').style.display='none';
+  showEye('right',false);
+  setLight('right',G.doors.right?'safe':'off');
+  hideBwBeep();
+  ES.blackwolf.pos=0;ES.blackwolf.frozen=true;
+  playTone(600,'sine',0.2,0.15);
+  G.bwCoolTO=setTimeout(()=>{if(G.gameActive){ES.blackwolf.frozen=false;G.bwAtDoor=false;}},3000);
+}
+
+function hideBwBeep(){
+  document.getElementById('bwBeepDisplay').style.display='none';
+  [0,1,2,3].forEach(i=>{const d=document.getElementById('bbd'+i);if(d)d.classList.remove('lit');});
+  const ph=document.getElementById('bwBeepPhase');if(ph)ph.textContent='';
+}
+
+function playBwBeep(idx){
+  const pitches=[330,440,660,880];
+  playTone(pitches[idx],'square',0.18,0.5);
+  playNoise(0.04,0.15);
+}
+
+// ================================================================
+// MR. SLEEPY RUSH
+// ================================================================
+function sleepyRush(){
+  G.sleepyRushing=true;G.musicBox=0;
+  document.getElementById('sleepyWarning').style.display='none';
+  document.getElementById('sleepyRushWarning').style.display='block';
+  playRush();
+  setTimeout(()=>{document.getElementById('sleepyRushWarning').style.display='none';if(G.gameActive)doJumpscare('sleepy');},3000);
+}
+
+// ================================================================
+// FIFA — steals battery, no window concept
+// ================================================================
+function fifaStartCycle(){if(!G.gameActive||!G.fifaActive||G.fifaFrozen)return;G.fifaPos=0;G.fifaAtDoor=false;G.fifaBeepCount=0;G.fifaBeeping=false;hideFifaBeep();updateCamView();fifaWalk();}
+function fifaWalk(){
+  if(!G.gameActive||!G.fifaActive||G.fifaFrozen)return;
+  const delay=G.hour<=2?(7+Math.random()*5)*1000:(3+Math.random()*3)*1000;
+  G.fifaTO=setTimeout(()=>{
+    if(!G.gameActive||!G.fifaActive||G.fifaFrozen)return;
+    G.fifaPos=Math.min(G.fifaPos+1,3);updateCamView();
+    if(G.fifaPos>=3)fifaArriveAtDoor();else fifaWalk();
+  },delay);
+}
+function fifaArriveAtDoor(){
+  if(!G.gameActive)return;
+  G.fifaAtDoor=true;G.fifaBeepCount=0;G.fifaBeeping=true;
+  document.getElementById('rightEye').textContent='😈';
+  showEye('right',true);setLight('right','danger');
+  document.getElementById('fifaBeepDisplay').style.display='flex';
+  resetBeepDots();
+  // 3 beeps then steal battery
+  fifaBeepStep(0);
+}
+function fifaBeepStep(idx){
+  if(!G.gameActive)return;
+  G.fifaBeepCount=idx+1;
+  const dot=document.getElementById('bd'+idx);if(dot)dot.classList.add('lit');
+  playFifaBeep(idx);
+  if(idx<2){
+    G.fifaTO=setTimeout(()=>{if(G.gameActive&&G.fifaAtDoor&&G.fifaBeeping)fifaBeepStep(idx+1);},1000);
+  } else {
+    // after 3rd beep, FIFA steals battery if door still open, then retreats
+    G.fifaTO=setTimeout(()=>{
+      if(!G.gameActive)return;
+      if(G.fifaBeeping){
+        // door was NOT closed — steal battery
+        G.battery=Math.max(0,G.battery-10);updateBattHUD();
+        if(G.battery<=0){triggerPowerFailure();return;}
+      }
+      fifaRetreat();
+    },800);
+  }
+}
+function fifaDoorBlock(){
+  // Player closed door during beeps — FIFA blocked
+  G.fifaBeeping=false;
+  fifaRetreat();
+}
+function fifaRetreat(){
+  G.fifaAtDoor=false;G.fifaPos=0;G.fifaFrozen=true;G.fifaBeeping=false;G.fifaBeepCount=0;
+  document.getElementById('rightEye').textContent='👁';
+  showEye('right',false);setLight('right',G.doors.right?'safe':'off');
+  hideFifaBeep();playTone(300,'sine',0.2,0.3);
+  G.fifaTO=setTimeout(()=>{if(G.gameActive){G.fifaFrozen=false;fifaStartCycle();}},14000);
+}
+function hideFifaBeep(){document.getElementById('fifaBeepDisplay').style.display='none';resetBeepDots();}
+function resetBeepDots(){[0,1,2].forEach(i=>{const d=document.getElementById('bd'+i);if(d)d.classList.remove('lit');});}
+
+// ================================================================
+// DOORS
+// ================================================================
+function toggleDoor(side){
+  if(!G.gameActive||G.cameraOpen||G.powerFailed)return;
+  if(G.battery<=0&&!G.doors[side])return;
+  const nowClosed=!G.doors[side];G.doors[side]=nowClosed;
+  playTone(80,'sawtooth',0.15,0.4);
+  setDoorVisual(side,nowClosed);
+  const s=document.getElementById(side+'Status');
+  if(s){s.textContent=nowClosed?'CLOSED':'OPEN';s.style.color=nowClosed?'#cc0000':'#555';}
+
+  if(nowClosed){
+    // Check FIFA block (right door during beeps)
+    if(side==='right'&&G.fifaAtDoor&&G.fifaBeeping){fifaDoorBlock();setLight(side,'safe');return;}
+    // Check Blackwolf block
+    if(side==='right'&&G.bwAtDoor){
+      if(G.bwMode==='normal'){
+        // 🤤 mode — any close repels
+        G.bwBeepBlocked=true;bwRetreat();setLight(side,'safe');return;
+      } else if(G.bwMode==='rage'){
+        // 😈 mode — only beep 3 or 4 (index 2 or 3)
+        if(G.bwBeepCount>=3){
+          G.bwBeepBlocked=true;bwRetreat();setLight(side,'safe');return;
+        } else {
+          // Too early — Blackwolf ignores and continues beeping
+          setLight(side,'warn');return;
+        }
+      }
+    }
+    // Repel left-side enemies
+    ['monkey','banpo'].forEach(k=>{
+      const e=ES[k];
+      if(e.active&&e.atDoor&&ENEMY_CFG[k].side===side){
+        e.atDoor=false;e.pos=0;e.frozen=true;
+        showEye(side,false);playTone(600,'sine',0.2,0.15);
+        setTimeout(()=>{if(G.gameActive)e.frozen=false;},5000);
+      }
+    });
+    setLight(side,'safe');
+  } else {
+    const anyAtDoor=Object.entries(ES).some(([k,e])=>e.active&&e.atDoor&&ENEMY_CFG[k].side===side);
+    const fifaHere=side==='right'&&G.fifaAtDoor;
+    const bwHere=side==='right'&&G.bwAtDoor;
+    setLight(side,(anyAtDoor||fifaHere||bwHere)?'danger':'off');
+  }
+}
+function setDoorVisual(side,closed){const p=document.getElementById(side+'Panel');const b=document.getElementById(side+'Btn');if(p)p.style.transform=closed?'scaleX(1)':'scaleX(0.06)';if(b)b.classList.toggle('active',closed);}
+function setLight(side,state){const el=document.getElementById(side+'Light');if(el)el.className='door-light '+(state==='danger'?'danger':state==='warn'?'warn':state==='safe'?'safe':'off');}
+function showEye(side,v){const el=document.getElementById(side+'Eye');if(el)el.style.display=v?'block':'none';}
+
+// ================================================================
+// CAMERA
+// ================================================================
+function toggleCamera(){
+  if(G.powerFailed)return;
+  G.cameraOpen=!G.cameraOpen;
+  const btn=document.getElementById('camToggleBtn');
+  btn.classList.toggle('active',G.cameraOpen);
+  btn.textContent=G.cameraOpen?'🔴 CLOSE CAM':'📹 CAMERAS';
+  document.getElementById('monTxt').textContent=G.cameraOpen?'CAMERA\nONLINE':'CAMERA\nOFFLINE';
+  if(G.cameraOpen){document.getElementById('cameraView').classList.add('active');updateCamView();}
+  else{hideCam();stopWinding();}
+}
+function hideCam(){document.getElementById('cameraView').classList.remove('active');}
+function switchCam(idx){G.currentCam=idx;document.querySelectorAll('.cam-btn').forEach((b,i)=>b.classList.toggle('active',i===idx));document.querySelectorAll('.cam-room').forEach((r,i)=>r.classList.toggle('active',i===idx));document.getElementById('camLabel').textContent=CAM_NAMES[idx];document.getElementById('musicBoxUI').style.display=idx===3?'block':'none';if(idx!==3)stopWinding();updateCamView();}
+function updateCamView(){
+  if(!G.cameraOpen)return;
+  const c=document.getElementById('camEnemies');c.innerHTML='';
+  const spots=[{left:'15%',bottom:'42%'},{left:'35%',bottom:'42%'},{left:'58%',bottom:'42%'},{left:'75%',bottom:'42%'}];
+  Object.entries(ES).forEach(([k,e])=>{if(!e.active)return;const dest=ENEMY_CFG[k].camMap[Math.min(e.pos,3)];if(typeof dest!=='number'||dest!==G.currentCam)return;const sp=spots[Math.min(e.pos,3)];const dot=document.createElement('div');dot.className='enemy-dot '+(k==='sleepy'?'blue':'red');dot.setAttribute('data-name',ENEMY_CFG[k].name);dot.style.left=sp.left;dot.style.bottom=sp.bottom;c.appendChild(dot);});
+  if(G.fifaActive&&!G.fifaFrozen&&!G.fifaAtDoor&&G.fifaPos>=1&&G.fifaPos<=2){const fifaCam=G.fifaPos-1;if(fifaCam===G.currentCam){const sp=spots[G.fifaPos-1];const dot=document.createElement('div');dot.className='enemy-dot orange';dot.setAttribute('data-name','FIFA 🦭');dot.style.left=sp.left;dot.style.bottom=sp.bottom;c.appendChild(dot);}}
+}
+function startWinding(e){if(e)e.preventDefault();if(!G.gameActive)return;G.isWinding=true;document.getElementById('windBtn').classList.add('winding');}
+function stopWinding(e){if(e)e.preventDefault();G.isWinding=false;const w=document.getElementById('windBtn');if(w)w.classList.remove('winding');}
+
+// ================================================================
+// HUD
+// ================================================================
+function updateBattHUD(){const b=document.getElementById('battBar');b.style.width=G.battery+'%';b.style.background=G.battery>50?'#00cc44':G.battery>20?'#ccaa00':'#cc0000';}
+function updateMusicBoxHUD(){const pct=(G.musicBox/MB_MAX)*100;const bar=document.getElementById('musicBar');if(!bar)return;bar.style.width=pct+'%';bar.style.background=G.musicBox>15?'#0088ff':G.musicBox>6?'#8844ff':'#ff0044';const s=document.getElementById('musicSecs');if(s)s.textContent=Math.ceil(G.musicBox)+'s';}
+
+// ================================================================
+// JUMPSCARE
+// ================================================================
+function doJumpscare(k,skipCheck){
+  if(!G.gameActive&&!skipCheck)return;
+  G.gameActive=false;clearAllTimers();stopCinAudio();
+  showEye('left',false);showEye('right',false);resetButtonStates();
+  document.getElementById('bwModeLabel').style.display='none';
+  hideBwBeep();hideFifaBeep();
+  const d=JS_DATA[k]||JS_DATA.power;
+  document.getElementById('jumpscareEmoji').textContent=d.emoji;
+  document.getElementById('jumpscareText').textContent=d.text;
+  playJumpscare();
+  const js=document.getElementById('jumpscareScreen');js.style.display='flex';js.classList.add('active');
+  setTimeout(()=>{js.style.display='none';js.classList.remove('active');document.getElementById('endTitle').textContent='GAME OVER';document.getElementById('endMsg').textContent=d.text+' — You reached '+TIME_LABELS[Math.min(G.hour,6)]+'.';showScreen('endScreen');},2500);
+}
+
+// ================================================================
+// NIGHT COMPLETE
+// ================================================================
+function nightComplete(){
+  if(!G.gameActive)return;
+  G.gameActive=false;clearAllTimers();
+  showEye('left',false);showEye('right',false);
+  document.getElementById('rightEye').textContent='👁';
+  document.getElementById('bwModeLabel').style.display='none';
+  hideBwBeep();hideFifaBeep();resetButtonStates();playNightComplete();
+  if(G.night<6)unlockedNights.add(G.night+1);
+  unlockedCutscenes.add(String(G.night));
+  if(G.night===5)unlockedCutscenes.add('n5end');
+  if(G.night===6)unlockedCutscenes.add('n6end');
+  if(G.night===5){playCutscene('5',()=>{showN5Credits(()=>{document.getElementById('completeMsg').textContent='Episode 1 complete! Night 6 awaits...';document.getElementById('nextNightBtn').textContent='▶ NIGHT 6';showScreen('nightCompleteScreen');});});return;}
+  if(G.night===6){playCutscene('5',()=>showFinalCredits());return;}
+  playCutscene(String(G.night),()=>{document.getElementById('completeMsg').textContent='You survived Night '+G.night+'!';document.getElementById('nextNightBtn').textContent='▶ NIGHT '+(G.night+1);showScreen('nightCompleteScreen');});
+}
+
+// ================================================================
+// CUTSCENE DATA — 2m30s total, ~30s per panel, Thai below English
+// ================================================================
+const CS_DUR=150000; // 2.5 minutes
+const CUTSCENES={
+  '1intro':{title:'The Awakening — Monkey D. / การตื่นขึ้น',panels:[
+    {emoji:'🏭',en:'In a small town, a woodworking factory stood for decades. Skilled artisans crafted magnificent figures by hand — each one a masterpiece of the old world.',th:'ในเมืองเล็กแห่งหนึ่ง โรงงานแกะสลักไม้ดำเนินกิจการมานานหลายสิบปี ช่างฝีมือผู้เชี่ยวชาญสร้างผลงานสวยงามด้วยมือทุกชิ้น — แต่ละชิ้นเป็นผลงานชั้นเลิศแห่งยุคเก่า'},
+    {emoji:'🧍🔨',en:'Among them, one mannequin was the artisan\'s greatest creation. Every joint was perfect. Every painted feature full of life. It was never meant to be sold — only admired.',th:'ในบรรดาทั้งหมด มีหุ่นตัวหนึ่งที่เป็นผลงานยอดเยี่ยมที่สุดของช่าง ทุกข้อต่อสมบูรณ์แบบ ทุกลายเส้นสีเปี่ยมชีวิต มันไม่ได้ถูกสร้างมาเพื่อขาย — แต่เพื่อชื่นชม'},
+    {emoji:'⏳🏚️',en:'But the years passed. Industrial machines replaced skilled hands. Orders dried up. The factory fell silent one season and never reopened.',th:'แต่กาลเวลาผ่านไป เครื่องจักรอุตสาหกรรมเข้ามาแทนที่มือของช่างฝีมือ ออเดอร์หายไป โรงงานเงียบสนิทในฤดูกาลหนึ่ง และไม่เคยเปิดอีกเลย'},
+    {emoji:'🚪🔒',en:'The owner walked out for the last time, padlocked the gates, and never looked back. The mannequin remained inside — alone in the dark.',th:'เจ้าของเดินออกไปเป็นครั้งสุดท้าย ล็อคประตูและไม่หันกลับมาอีก หุ่นยังคงอยู่ภายใน — โดดเดี่ยวในความมืด'},
+    {emoji:'👁✨',en:'Then one night... it blinked. No one saw it happen. But in the warehouse that had been empty for years, something was now moving. Tonight... it is your job to survive.',th:'แล้วคืนหนึ่ง... มันกระพริบตา ไม่มีใครเห็นมัน แต่ในโกดังที่ว่างเปล่ามาหลายปี มีบางอย่างเคลื่อนไหวอยู่ คืนนี้... งานของคุณคือการรอดชีวิต'},
+  ]},
+  '1':{title:'After Night 1... / หลังคืนที่ 1',panels:[
+    {emoji:'🌅',en:'You survived the first night. The mannequin retreated to its corner as dawn crept through the broken windows.',th:'คุณรอดชีวิตจากคืนแรก หุ่นถอยกลับไปยังมุมของมันเมื่อรุ่งอรุณส่องผ่านกระจกแตก'},
+    {emoji:'📋',en:'On the desk: a folder you hadn\'t noticed before. Inside — employee records. Several names crossed out. No reason given.',th:'บนโต๊ะ: โฟลเดอร์ที่คุณไม่เคยสังเกตเห็นมาก่อน ภายใน — บันทึกพนักงาน มีชื่อหลายชื่อที่ถูกขีดฆ่า โดยไม่มีเหตุผลใดๆ'},
+    {emoji:'❓',en:'You pocket the folder and tell yourself it\'s just a job. Come back tomorrow. The pay is good. Nothing will happen.',th:'คุณเก็บโฟลเดอร์ไว้ในกระเป๋าและบอกตัวเองว่ามันแค่งานๆ หนึ่ง กลับมาพรุ่งนี้ ค่าจ้างดี ไม่มีอะไรเกิดขึ้น'},
+  ]},
+  '2':{title:'After Night 2 — BanPo\'s Warning / คำเตือนของ BanPo',panels:[
+    {emoji:'🧍💼',en:'BanPo was the kind of man no one notices. He arrived early, left late, asked no questions. He was grateful just to have a job.',th:'BanPo เป็นคนที่ไม่มีใครสังเกต เขามาแต่เช้า กลับดึก และไม่ถามคำถาม เขาแค่รู้สึกขอบคุณที่ได้งานทำ'},
+    {emoji:'📁😨',en:'Then he found the file. He wasn\'t looking for it — it simply fell open on his desk. What was inside could destroy powerful people. He put it back, said nothing.',th:'แล้วเขาพบแฟ้ม เขาไม่ได้ตามหามัน — มันแค่ตกเปิดอยู่บนโต๊ะ ข้างในมีข้อมูลที่อาจทำลายคนมีอำนาจ เขาเก็บมันกลับและไม่พูดอะไร'},
+    {emoji:'📦🚶',en:'The next morning, his desk was cleared. No explanation. No severance. Just a box of his belongings left by the door. He walked home in the rain.',th:'เช้าวันต่อมา โต๊ะของเขาถูกล้างออก ไม่มีคำอธิบาย ไม่มีเงินชดเชย แค่กล่องของใช้ที่ประตู เขาเดินกลับบ้านในสายฝน'},
+    {emoji:'🌙👂',en:'That night, passing the alleyway beside his house, he heard sounds. A child\'s voice. Then silence. Then something worse than silence.',th:'คืนนั้น ขณะผ่านตรอกข้างบ้าน เขาได้ยินเสียง เสียงเด็ก แล้วก็เงียบ แล้วก็มีบางอย่างที่เลวร้ายกว่าความเงียบ'},
+    {emoji:'😁',en:'He looked. A man with a wide, frozen smile stared back at him from the dark — crouching, patient, unafraid of being seen. Because witnesses don\'t last.',th:'เขาหันไปดู ชายคนหนึ่งที่มีรอยยิ้มแข็งทื่อจ้องมองเขากลับมาจากความมืด — นั่งยอง อดทน ไม่กลัวจะถูกเห็น เพราะพยานไม่มีวันอยู่รอด'},
+    {emoji:'❓',en:'After that night, no one ever saw BanPo again. And now his figure roams the halls. What did he know? What did you almost become?',th:'หลังจากคืนนั้น ไม่มีใครเห็น BanPo อีกเลย และตอนนี้ร่างของเขาเดินเวียนอยู่ตามทางเดิน เขารู้อะไร? และคุณเกือบกลายเป็นอะไร?'},
+  ]},
+  '3':{title:'After Night 3 — The Contract / สัญญา',panels:[
+    {emoji:'🐺🌾',en:'A young wolf from a small rural town had one dream: to stand on a stage, to have his voice fill a crowd, to be known.',th:'หมาป่าหนุ่มจากเมืองชนบทเล็กๆ มีความฝันเดียว: ยืนบนเวที ให้เสียงของตัวเองดังก้องฝูงชน และเป็นที่รู้จัก'},
+    {emoji:'🐺✍️',en:'When a manager arrived in town with promises of stardom, the wolf signed immediately. Everything he had ever wanted seemed within reach.',th:'เมื่อนายหน้าเดินทางมาในเมืองพร้อมคำสัญญาแห่งชื่อเสียง หมาป่าเซ็นสัญญาทันที ทุกอย่างที่เขาเคยต้องการดูเหมือนอยู่ในมือแล้ว'},
+    {emoji:'🚪⬇️',en:'The car stopped at a building he didn\'t recognize. He was led down a staircase. The door behind him locked with a heavy click.',th:'รถหยุดอยู่หน้าอาคารที่เขาไม่รู้จัก เขาถูกพาลงบันได ประตูด้านหลังล็อคด้วยเสียงดังหนัก'},
+    {emoji:'⚙️🔗',en:'There was no stage. No spotlight. Only machinery, cold walls, and the hum of something terrible beginning. The manager was not a manager.',th:'ไม่มีเวที ไม่มีแสงสปอตไลท์ มีแค่เครื่องจักร กำแพงเย็นชา และเสียงหึ่งของบางอย่างที่น่าสะพรึงกลัวเริ่มต้นขึ้น นายหน้าไม่ใช่นายหน้า'},
+    {emoji:'🎭💀',en:'He became a puppet in a place no one would ever find — still searching for the fame that was stolen from him the moment he signed his name.',th:'เขากลายเป็นหุ่นเชิดในสถานที่ที่ไม่มีใครค้นพบ — ยังคงตามหาชื่อเสียงที่ถูกขโมยไปในขณะที่เขาเซ็นชื่อ'},
+  ]},
+  '4':{title:'After Night 4 — The Collapse / การล้มลง',panels:[
+    {emoji:'😴🍺',en:'He was a simple man. Every evening after work, he would walk to the bar next door, order his usual, and sit until closing.',th:'เขาเป็นคนธรรมดา ทุกเย็นหลังเลิกงาน เขาจะเดินไปบาร์ข้างๆ สั่งเหมือนเดิมและนั่งจนถึงเวลาปิด'},
+    {emoji:'🌙🚶',en:'One night, on the familiar walk home, his legs stopped working. He didn\'t trip. He simply... went down, face-first on the empty pavement.',th:'คืนหนึ่ง บนเส้นทางกลับบ้านที่คุ้นเคย ขาของเขาหยุดทำงาน เขาไม่ได้สะดุด เขาแค่... ล้มลง หน้าลงบนพื้นถนนที่ว่างเปล่า'},
+    {emoji:'👥💉',en:'Shadows moved around him before he could stand. He felt a sharp sting in his arm. His vision blurred.',th:'เงาเคลื่อนไหวรอบข้างก่อนที่เขาจะลุกได้ เขารู้สึกเจ็บแปลบที่แขน สายตาพร่ามัว'},
+    {emoji:'😴⚠️',en:'He woke again later. Something was wrong with his body — too heavy, too cold, too still. The sedative had done more than knock him out.',th:'เขาตื่นขึ้นอีกครั้งในภายหลัง มีบางอย่างผิดปกติกับร่างกาย — หนักเกินไป เย็นเกินไป นิ่งเกินไป ยาสลบทำอะไรบางอย่างมากกว่าแค่ทำให้หมดสติ'},
+    {emoji:'🎵😴',en:'Now he exists in a permanent half-sleep state, drifting through the storage room. Only one sound keeps him calm — the gentle turning of the music box.',th:'ตอนนี้เขาดำรงอยู่ในสภาวะหลับครึ่งตื่นถาวร ล่องลอยอยู่ในห้องเก็บของ มีเพียงเสียงเดียวที่ทำให้เขาสงบ — เสียงกล่องดนตรีหมุนอย่างนุ่มนวล'},
+  ]},
+  '5':{title:'After Night 5 — The Soldier / ทหาร',panels:[
+    {emoji:'🪖🦭',en:'FIFA TaHahrGaw was an ordinary man before the draft notice arrived. He didn\'t choose war — war chose him.',th:'FIFA TaHahrGaw เป็นคนธรรมดาก่อนที่จดหมายเกณฑ์ทหารจะมาถึง เขาไม่ได้เลือกสงคราม — สงครามเลือกเขา'},
+    {emoji:'🦭🤝',en:'At the camp, he found a friend. Tle was everything FIFA wasn\'t — loud, fearless, always laughing. Even during artillery drills, Tle would crack jokes.',th:'ที่ค่าย เขาพบเพื่อน Tle เป็นทุกอย่างที่ FIFA ไม่ได้เป็น — ดัง ไม่กลัว หัวเราะเสมอ แม้แต่ในการฝึกยิงปืนใหญ่ Tle ยังล้อเล่นได้'},
+    {emoji:'🔫💥',en:'Months passed. They survived firefights that took others. They started to believe they might actually make it home.',th:'หลายเดือนผ่านไป พวกเขารอดจากการยิงปะทะที่คร่าชีวิตคนอื่น เริ่มเชื่อว่าอาจได้กลับบ้าน'},
+    {emoji:'🌙💤',en:'Then came a quiet night. No gunfire. FIFA was half-asleep when he heard the first shot. Everything happened in seconds.',th:'แล้วก็มาถึงคืนที่เงียบสงบ ไม่มีเสียงปืน FIFA กำลังหลับครึ่งตื่นเมื่อได้ยินเสียงยิงครั้งแรก ทุกอย่างเกิดขึ้นในไม่กี่วินาที'},
+    {emoji:'🛡️🦭',en:'Tle moved before FIFA could react. He stepped into the bullet\'s path — a single, deliberate motion. He hit the ground before FIFA could even call his name.',th:'Tle เคลื่อนไหวก่อนที่ FIFA จะตอบสนองได้ เขาก้าวเข้าหาวิถีกระสุน — การเคลื่อนไหวเดียวที่ตั้งใจ เขาล้มลงก่อนที่ FIFA จะเรียกชื่อเขาได้'},
+    {emoji:'😶🩹',en:'FIFA survived. He spent two weeks in the camp infirmary, staring at the ceiling. Every time he closed his eyes, the moment replayed.',th:'FIFA รอดชีวิต เขาใช้เวลาสองสัปดาห์ในห้องพยาบาลค่าย จ้องมองเพดาน ทุกครั้งที่หลับตา ช่วงเวลานั้นก็เล่นซ้ำ'},
+    {emoji:'😴🔁',en:'Even in sleep the images returned — looping, merciless. The medics called it trauma. FIFA called it fair. He had lived when Tle had not.',th:'แม้แต่ในความฝัน ภาพก็ยังวนกลับมา — วนซ้ำ ไม่มีความปรานี แพทย์เรียกมันว่าบาดแผลทางจิตใจ FIFA เรียกมันว่ายุติธรรม เพราะเขายังมีชีวิตอยู่ในขณะที่ Tle ไม่'},
+    {emoji:'🌑🕑',en:'On the fourteenth night of recovery, he woke at 2 AM. The camp was completely silent. He sat up and looked around.',th:'ในคืนที่สิบสี่ของการพักฟื้น เขาตื่นตอนตี 2 ค่ายเงียบสนิท เขานั่งขึ้นและมองรอบๆ'},
+    {emoji:'🪖❓',en:'Every bunk was empty. No footsteps, no voices, no equipment. The entire camp — gone. Only FIFA remained, lying in the dark alone.',th:'ทุกเตียงว่างเปล่า ไม่มีเสียงฝีเท้า ไม่มีเสียงพูด ไม่มีอุปกรณ์ ทั้งค่าย — หายไป มีแค่ FIFA อยู่คนเดียวในความมืด'},
+    {emoji:'🚪🦭',en:'He dragged himself out of bed and looked out into the dark. What he discovered... no report was ever filed.',th:'เขาลากตัวเองออกจากเตียงและมองออกไปในความมืด สิ่งที่เขาค้นพบ... ไม่มีรายงานใดถูกยื่นเลย'},
+  ]},
+};
+
+// ================================================================
+// CUTSCENE ENGINE
+// ================================================================
+let csTO=null,csProgTO=null,csPanelTO=null,csAfterCb=null;
+let csDur=0,csStart=0,csPanelIdx=0,csPanels=[];
+let csTypeInterval=null;
+
+function playCutscene(id,afterCb){
+  const cs=CUTSCENES[id];if(!cs){if(afterCb)afterCb();return;}
+  csAfterCb=afterCb;csDur=CS_DUR;csStart=Date.now();csPanels=cs.panels;csPanelIdx=0;
+  buildCsStage(cs);
+  document.getElementById('csProgress').style.width='0%';
+  document.getElementById('cutsceneOverlay').classList.add('active');
+  showCsPanel(0);
+  csProgTO=setInterval(()=>{document.getElementById('csProgress').style.width=Math.min(100,((Date.now()-csStart)/csDur)*100)+'%';},250);
+  const pp=csDur/csPanels.length;
+  advancePanels(pp);
+  csTO=setTimeout(endCutscene,csDur);
+}
+function buildCsStage(cs){
+  document.getElementById('csStage').innerHTML=
+    `<div class="cs-title-banner">${cs.title}</div>`+
+    cs.panels.map((p,i)=>
+      `<div class="cs-panel" id="csp${i}">
+        <div class="cs-panel-num">SCENE ${i+1}/${cs.panels.length}</div>
+        <div class="cs-panel-emoji" id="csemoji${i}"></div>
+        <div class="cs-panel-text" id="cstext${i}"></div>
+        <div class="cs-panel-text-th" id="cstextth${i}"></div>
+      </div>`
+    ).join('');
+}
+function showCsPanel(idx){
+  document.querySelectorAll('.cs-panel').forEach((p,i)=>p.classList.toggle('active',i===idx));
+  clearInterval(csTypeInterval);
+  const p=csPanels[idx];if(!p)return;
+  const emojiEl=document.getElementById('csemoji'+idx);
+  if(emojiEl){emojiEl.innerHTML='';setTimeout(()=>{emojiEl.innerHTML=`<span class="tw-emoji-wrap">${p.emoji}</span>`;playCsEmojiSound(p.emoji);},100);}
+  const enEl=document.getElementById('cstext'+idx);
+  const thEl=document.getElementById('cstextth'+idx);
+  const panelDur=csDur/csPanels.length;
+  if(enEl){enEl.innerHTML='';startTypewriter(p.en,enEl,panelDur*0.45);}
+  if(thEl){thEl.innerHTML='';setTimeout(()=>startTypewriterTh(p.th,thEl,panelDur*0.45),panelDur*0.5);}
+}
+function startTypewriter(text,el,dur){
+  const chars=[...text];let idx=0;
+  const delay=Math.max(16,Math.min(60,(dur*0.7)/chars.length));
+  csTypeInterval=setInterval(()=>{
+    if(idx>=chars.length){clearInterval(csTypeInterval);return;}
+    const sp=document.createElement('span');sp.textContent=chars[idx];el.appendChild(sp);
+    if(chars[idx].trim()&&idx%3===0)playTypeSound();
+    idx++;
+  },delay);
+}
+function startTypewriterTh(text,el,dur){
+  const chars=[...text];let idx=0;
+  const delay=Math.max(20,Math.min(60,(dur*0.7)/chars.length));
+  const ti=setInterval(()=>{
+    if(idx>=chars.length){clearInterval(ti);return;}
+    const sp=document.createElement('span');sp.textContent=chars[idx];el.appendChild(sp);idx++;
+  },delay);
+}
+function advancePanels(pp){csPanelTO=setTimeout(()=>{if(!document.getElementById('cutsceneOverlay').classList.contains('active'))return;csPanelIdx++;if(csPanelIdx<csPanels.length){showCsPanel(csPanelIdx);advancePanels(pp);}},pp);}
+function skipCutscene(){endCutscene();}
+function endCutscene(){
+  clearTimeout(csTO);clearTimeout(csPanelTO);clearInterval(csProgTO);clearInterval(csTypeInterval);
+  document.getElementById('cutsceneOverlay').classList.remove('active');
+  if(csAfterCb){const cb=csAfterCb;csAfterCb=null;cb();}
+}
+
+// ================================================================
+// N5 CREDITS
+// ================================================================
+let n5CreditsTO=null,n5CreditsCb=null;
+function showN5Credits(cb){
+  n5CreditsCb=cb;
+  document.getElementById('creditsOverlay').classList.add('active');
+  playCinAudio(TRACK_URLS.n5credits);
+  n5CreditsTO=setTimeout(doEndN5Credits,14500);
+}
+function skipN5Credits(){clearTimeout(n5CreditsTO);doEndN5Credits();}
+function doEndN5Credits(){stopCinAudio();document.getElementById('creditsOverlay').classList.remove('active');if(n5CreditsCb){const cb=n5CreditsCb;n5CreditsCb=null;cb();}}
+
+// ================================================================
+// FINAL CREDITS
+// ================================================================
+function showFinalCredits(){document.getElementById('finalCreditsOverlay').classList.add('active');playCinAudio(TRACK_URLS.n6credits);}
+function skipFinalCredits(){stopCinAudio();fcGoHome();}
+function fcGoHome(){stopCinAudio();document.getElementById('finalCreditsOverlay').classList.remove('active');showScreen('titleScreen');}
+
+// ================================================================
+// CUTSCENE MENU
+// ================================================================
+const CS_META=[
+  {id:'1',    lbl:'NIGHT 1', title:'The Awakening',dur:'2m30s',unlockKey:'1',   icon:'🏭'},
+  {id:'2',    lbl:'NIGHT 2', title:'The Alleyway', dur:'2m30s',unlockKey:'2',   icon:'🧍'},
+  {id:'3',    lbl:'NIGHT 3', title:'The Contract', dur:'2m30s',unlockKey:'3',   icon:'🐺'},
+  {id:'4',    lbl:'NIGHT 4', title:'The Collapse', dur:'2m30s',unlockKey:'4',   icon:'😴'},
+  {id:'5',    lbl:'NIGHT 5', title:'The Soldier',  dur:'2m30s',unlockKey:'5',   icon:'🦭'},
+  {id:'n5end',lbl:'EP.1 END',title:'End Credits',  dur:'~14s', unlockKey:'n5end',icon:'📜'},
+  {id:'n6end',lbl:'NIGHT 6', title:'Thank You',    dur:'Special',unlockKey:'n6end',icon:'🏆'},
+];
+function renderCsMenu(){
+  const g=document.getElementById('csMenuGrid');if(!g)return;g.innerHTML='';
+  CS_META.forEach(m=>{
+    const unlocked=unlockedCutscenes.has(m.unlockKey);
+    const card=document.createElement('div');
+    card.className='cs-card '+(unlocked?'unlocked':'locked');
+    if(unlocked){
+      card.innerHTML=`<div class="cs-lock">${m.icon}</div><div class="cs-night-lbl">${m.lbl}</div><div class="cs-ep-title">${m.title}</div><div class="cs-ep-dur">⏱ ${m.dur}</div>`;
+      card.onclick=()=>{sfxCsCard();watchCutscene(m.id);};
+    } else {
+      const hint=m.unlockKey==='n5end'?'Beat Night 5':m.unlockKey==='n6end'?'Beat Night 6':`Beat Night ${m.id}`;
+      card.innerHTML=`<div class="cs-lock">🔒</div><div class="cs-night-lbl">${m.lbl}</div><div class="cs-ep-title">— SECRET —</div><div class="cs-unlock-hint">${hint}</div>`;
+    }
+    g.appendChild(card);
+  });
+}
+function watchCutscene(id){
+  if(id==='n5end'){showN5Credits(()=>openCsMenu());return;}
+  if(id==='n6end'){showFinalCredits();return;}
+  const key=(id==='1'||id===1)?'1intro':String(id);
+  playCutscene(key,()=>openCsMenu());
+}
+
+// ================================================================
+// ANIMATRONICS
+// ================================================================
+const ANIM_DATA={
+  monkey:{emoji:'🧍',name:'MONKEY D.',history:`In a small woodworking factory, a skilled artisan crafted his greatest creation — a mannequin with perfect joints and lifelike painted features. The industrial era arrived and made traditional craft obsolete. The factory fell silent. The artisan padlocked the gates and never returned.\n\nFor years, the mannequin sat alone in the dark. No one knows exactly when it happened — but after an unknown span of time in silence, it developed consciousness.`,defend:`Close the LEFT DOOR when you see the danger light or eye icon.`,tags:['LEFT DOOR','Watch CAM 1A & 1B','Fastest left-side mover']},
+  banpo:{emoji:'🧍',name:'BANPO',history:`BanPo was invisible — the kind of employee no one notices. He arrived early, left late, asked no questions.\n\nThen he found the file. What was inside could destroy powerful people. He put it back and said nothing. The next morning, his desk was cleared.\n\nThat night, he heard sounds in the alleyway. He looked. A man with a wide, frozen smile stared back from the dark.`,defend:`BanPo uses the LEFT hallway, same side as Monkey D. One closed door stops both.`,tags:['LEFT DOOR','Can stack with Monkey D.','Check CAM 1B']},
+  blackwolf:{emoji:'🐺',name:'BLACKWOLF',history:`A young wolf from a rural town had one burning dream: to stand on a stage and be known.\n\nWhen a manager arrived with promises of stardom, he signed immediately. The car stopped at a building he didn't recognize. The door locked behind him.\n\nThere was no stage — only machinery and cold walls.`,defend:`Blackwolf has TWO modes:\n🤤 NORMAL — He stands at the door. Close it anytime to repel him (3s cooldown).\n😈 RAGE — He beeps 4 times. You MUST close the door on beep 3 or 4. Too early = ignored. Too late = you die!`,tags:['RIGHT DOOR','🤤 = close anytime','😈 = close on beep 3 or 4','3s cooldown after each repel']},
+  sleepy:{emoji:'😴',name:'MR. SLEEPY',history:`He was a simple man who loved alcohol. Every evening after work he shuffled to the bar until closing time. One night his legs gave out mid-walk.\n\nWhen he woke up he was in a vast abandoned factory. Before he could stand, shadows moved around him. He felt a needle in his arm.\n\nWhatever they injected had fundamentally altered him. Now he drifts through the storage room in a half-conscious state, tethered only to the sound of the music box.`,defend:`Doors CANNOT stop Mr. Sleepy. The ONLY defense is the MUSIC BOX on CAM 3. Hold WIND to refill (+1.5s per second). At 0s he rushes — nothing saves you.`,tags:['MUSIC BOX (CAM 3)','Doors USELESS','Warning at 6s','HOLD WIND: +1.5s/s']},
+  fifa:{emoji:'🦭',name:'FIFA TAHAHRGAW',history:`FIFA did not end up here through crime or obsession — he ended up here because of war. Drafted into the military, he fought beside his closest friend Tle.\n\nOn a quiet night, enemy fire cut through their position. Tle stepped in front of FIFA. He took the bullets meant for him.\n\nFIFA survived. He spent two weeks in the camp infirmary. Then one night he woke at 2 AM — the entire camp was gone. Every bunk empty. Only FIFA remained in the dark.`,defend:`FIFA beeps 3 times at the right zone. Close the RIGHT DOOR at any point during the 3 beeps to stop him. If you don't close the door in time, he walks through the zone and steals 10% battery.`,tags:['RIGHT DOOR','3 beeps — close anytime','Miss = −10% battery','Faster after 3 AM']},
+};
+function openAnimDetail(key){
+  const d=ANIM_DATA[key];
+  document.getElementById('animDetailContent').innerHTML=
+    `<div style="display:flex;align-items:center;gap:16px;max-width:640px;width:100%;margin-bottom:20px;"><div style="font-size:4rem;">${d.emoji}</div><div style="font-family:'Creepster',cursive;font-size:clamp(1.5rem,5vw,2.5rem);color:#cc0000;letter-spacing:3px;">${d.name}</div></div>`+
+    `<div class="anim-section"><h3>📜 HISTORY</h3>${d.history.split('\n\n').map(p=>`<p style="margin-bottom:10px;">${p}</p>`).join('')}</div>`+
+    `<div class="anim-section"><h3>🛡 HOW TO DEFEND</h3><p>${d.defend.replace(/\n/g,'<br>')}</p><div style="margin-top:10px;">${d.tags.map(t=>`<span class="defend-tag">${t}</span>`).join('')}</div></div>`;
+  showScreen('animDetailScreen');
+}
+
+// ================================================================
+// CUTSCENE SOUNDS
+// ================================================================
+const EMOJI_SOUNDS={
+  '🏭':{f:120,t:'sawtooth',d:0.6,v:0.3},'🧍':{f:200,t:'triangle',d:0.3,v:0.25},
+  '⏳':{glide:true,f:440,t:'sine',d:0.8,v:0.2},'🚪':{fn:'knock'},'👁️':{fn:'eerie'},'👁':{fn:'eerie'},
+  '📋':{f:600,t:'sine',d:0.15,v:0.2},'❓':{fn:'question'},'🐺':{fn:'wolf'},'📁':{f:500,t:'sine',d:0.2,v:0.2},
+  '📦':{f:150,t:'square',d:0.3,v:0.2},'🌙':{fn:'eerie'},'😁':{fn:'eerie2'},'🌾':{f:300,t:'sine',d:0.5,v:0.15},
+  '✍️':{f:800,t:'sine',d:0.12,v:0.15},'⬇️':{f:200,t:'sawtooth',d:0.5,v:0.3},'⚙️':{fn:'mechanical'},
+  '🎭':{fn:'eerie'},'💀':{fn:'skull'},'😴':{fn:'dreamy'},'🍺':{f:440,t:'sine',d:0.3,v:0.2},
+  '🚶':{f:100,t:'triangle',d:0.3,v:0.2},'👥':{fn:'eerie'},'💉':{f:900,t:'sine',d:0.2,v:0.3},
+  '⚠️':{fn:'alarm'},'🎵':{fn:'musical'},'🪖':{fn:'military'},'🦭':{fn:'seal'},
+  '🤝':{f:500,t:'sine',d:0.3,v:0.2},'🔫':{fn:'gun'},'💥':{fn:'explosion'},
+  '🛡️':{fn:'shield'},'🩹':{f:600,t:'sine',d:0.4,v:0.2},'😶':{fn:'silence'},
+  '🌑':{fn:'eerie'},'🕑':{f:330,t:'sine',d:0.4,v:0.15},'✨':{fn:'sparkle'},
+};
+function playCsEmojiSound(emoji){
+  const chars=[...emoji];let snd=null;
+  for(const ch of chars){if(EMOJI_SOUNDS[ch]){snd=EMOJI_SOUNDS[ch];break;}}
+  if(!snd)return;
+  if(snd.fn)playCsSoundFn(snd.fn);
+  else if(snd.glide){try{const ctx=getAudio();const o=ctx.createOscillator();const g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type=snd.t;o.frequency.setValueAtTime(snd.f*2,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(snd.f*0.5,ctx.currentTime+snd.d);g.gain.setValueAtTime(snd.v,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+snd.d);o.start();o.stop(ctx.currentTime+snd.d);}catch(e){}}
+  else playTone(snd.f,snd.t,snd.d,snd.v);
+}
+function playCsSoundFn(fn){
+  switch(fn){
+    case 'knock':playTone(80,'triangle',0.08,0.5);setTimeout(()=>playTone(80,'triangle',0.08,0.5),180);setTimeout(()=>playTone(80,'triangle',0.08,0.5),360);break;
+    case 'eerie':playTone(220,'sine',1.2,0.15);playTone(233,'sine',1.2,0.12);break;
+    case 'eerie2':playTone(150,'sawtooth',1.5,0.2);playTone(300,'sine',1.5,0.1);break;
+    case 'question':playTone(440,'sine',0.15,0.2);setTimeout(()=>playTone(494,'sine',0.15,0.2),180);break;
+    case 'wolf':playTone(180,'sawtooth',0.8,0.3);playTone(220,'sine',0.6,0.2);break;
+    case 'mechanical':for(let i=0;i<5;i++)setTimeout(()=>{playTone(120,'square',0.08,0.3);playNoise(0.06,0.15);},i*120);break;
+    case 'skull':playNoise(0.4,0.5);playTone(60,'sawtooth',0.6,0.4);break;
+    case 'dreamy':playTone(528,'sine',1.0,0.2);playTone(432,'sine',1.5,0.1);break;
+    case 'alarm':playTone(880,'square',0.12,0.3);setTimeout(()=>playTone(880,'square',0.12,0.3),250);break;
+    case 'musical':[523,659,784].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',0.25,0.25),i*160));break;
+    case 'military':playTone(200,'square',0.1,0.3);setTimeout(()=>playTone(200,'square',0.1,0.3),200);setTimeout(()=>playTone(300,'square',0.2,0.3),400);break;
+    case 'seal':playTone(350,'triangle',0.5,0.3);playTone(280,'triangle',0.5,0.2);break;
+    case 'gun':playNoise(0.1,0.8);playTone(80,'sawtooth',0.15,0.5);break;
+    case 'explosion':playNoise(0.5,1.0);playTone(60,'sawtooth',0.8,0.6);break;
+    case 'shield':playTone(700,'sine',0.2,0.3);playTone(500,'sine',0.4,0.2);break;
+    case 'silence':playTone(110,'sine',1.5,0.05);break;
+    case 'sparkle':[1047,1319,1568].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',0.2,0.25),i*100));break;
+  }
+}
+function playTypeSound(){try{const ctx=getAudio();const o=ctx.createOscillator();const g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type='sine';o.frequency.value=800+Math.random()*200;g.gain.setValueAtTime(0.04,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.04);o.start();o.stop(ctx.currentTime+0.04);}catch(e){}}
+
+// ================================================================
+// KEYBOARD
+// ================================================================
+document.addEventListener('keydown',e=>{
+  if(!G.gameActive)return;
+  if(e.key==='q'||e.key==='Q')toggleDoor('left');
+  if(e.key==='e'||e.key==='E')toggleDoor('right');
+  if(e.key==='c'||e.key==='C')toggleCamera();
+  if(e.key==='1')switchCam(0);if(e.key==='2')switchCam(1);
+  if(e.key==='3')switchCam(2);if(e.key==='4')switchCam(3);
+  if(e.key===' '&&G.currentCam===3&&G.cameraOpen){e.preventDefault();startWinding();}
+});
+document.addEventListener('keyup',e=>{if(e.key===' ')stopWinding();});
+setInterval(()=>{const t=document.getElementById('camLabel');if(t&&G.cameraOpen)t.style.opacity=t.style.opacity==='0.4'?'0.9':'0.4';},800);
+
+// ================================================================
+// GAME AUDIO SFX
+// ================================================================
+function playFifaBeep(idx){const pitches=[440,660,880];playTone(pitches[idx],'sine',0.18,0.6);playNoise(0.05,0.2);}
+let lastWarnT=0;
+function playWarning(){const n=Date.now();if(n-lastWarnT<3000)return;lastWarnT=n;playTone(880,'square',0.08,0.2);playTone(880,'square',0.08,0.2,0.18);}
+function playRush(){for(let i=0;i<10;i++){playNoise(0.08,0.3+i*0.03,i*0.22);playTone(40+i*5,'sawtooth',0.1,0.4,i*0.22);}playTone(300,'sawtooth',2.5,0.2,0.5);}
+function playJumpscare(){playNoise(0.6,1.0);playTone(60,'sawtooth',0.8,1.0);playTone(2000,'sawtooth',0.3,0.5);}
+function playNightComplete(){[523,659,784,1047].forEach((f,i)=>playTone(f,'sine',0.3,0.3,i*0.15));}
+
+// ================================================================
+// LUCKY CODE
+// ================================================================
+const SECRET2='lucky';let luckyBuf2='';
+// (already handled above via SECRET / luckyBuf)
+
+// ================================================================
+// INIT
+// ================================================================
+renderNightSelect();
+</script>
+</body>
+</html>
